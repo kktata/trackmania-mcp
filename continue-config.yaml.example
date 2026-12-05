@@ -1,0 +1,41 @@
+﻿# Continue MCP 配置示例
+# 复制到 ~/.continue/config.yaml (Windows: %USERPROFILE%\.continue\config.yaml)
+# 格式：列表，每个元素是一个 MCP 服务器配置
+# 注意：env 块必须列出 MCP 需要的全部环境变量，否则子进程读不到
+
+- name: trackmania
+  type: stdio
+  # 直接使用项目自带的 tsx，不依赖工作目录 / 不依赖其他盘的 node_modules（更稳）
+  command: "C:/Users/YOUR_USERNAME/Projects/mcp-trackmania/node_modules/.bin/tsx.cmd"
+  args:
+    - "C:/Users/YOUR_USERNAME/Projects/mcp-trackmania/src/index.ts"
+  env:
+    TM_SERVICE_LOGIN: ${{ secrets.TM_SERVICE_LOGIN }}
+    TM_SERVICE_PASSWORD: ${{ secrets.TM_SERVICE_PASSWORD }}
+    TM_USER_AGENT: ${{ secrets.TM_USER_AGENT }}
+    TM_OAUTH_CLIENT_ID: ${{ secrets.TM_OAUTH_CLIENT_ID }}
+    TM_OAUTH_CLIENT_SECRET: ${{ secrets.TM_OAUTH_CLIENT_SECRET }}
+
+# 使用说明：
+# 1. 确保下面 5 个 secrets 都已定义（Service Account 3 个 + OAuth 2 个）
+# 2. 将此文件内容追加到 ~/.continue/config.yaml
+# 3. 重启 Cursor / VS Code 使配置生效
+# 4. 在 Continue 聊天中输入 /tools 查看可用工具
+
+# 所需 secrets 清单：
+#   TM_SERVICE_LOGIN       - Service Account 登录名
+#   TM_SERVICE_PASSWORD    - Service Account 密码
+#   TM_USER_AGENT          - 格式：项目名 / 昵称 / 邮箱
+#   TM_OAUTH_CLIENT_ID     - OAuth 应用 Identifier（来自 api.trackmania.com）
+#   TM_OAUTH_CLIENT_SECRET - OAuth 应用 Secret
+
+# 常见问题：
+#   playerName 全为 null -> 多半是遗漏了 TM_OAUTH_CLIENT_ID / TM_OAUTH_CLIENT_SECRET
+#   MCP error -32000 Connection closed -> 检查 src/index.ts 是否有语法错误（可用 tsx 直接跑一次验证）
+#   若不想用绝对路径，也可用 command: npx / args: [tsx, <绝对路径>]，但会依赖当前工作目录的 node_modules
+
+# 备选写法（npx，较不推荐，依赖工作目录）：
+#   command: npx
+#   args:
+#     - "tsx"
+#     - "C:/Users/YOUR_USERNAME/Projects/mcp-trackmania/src/index.ts"

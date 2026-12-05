@@ -1,0 +1,59 @@
+﻿# ============================================================
+# trackmania-mcp .gitignore
+# 原则：源码/文档/配置模板入库；产物/缓存/凭证/临时 全部排除
+# ============================================================
+
+# ---------- 依赖 ----------
+node_modules/
+
+# ---------- 构建产物 ----------
+# dist 由 npm install (prepare 钩子 tsc) 自动生成，不入库
+dist/
+
+# ---------- 凭证（绝不入库！）----------
+.env
+.env.*
+!.env.example
+# set-tm-env.ps1 含真实凭证时也不入库（模板已在 .env.example）
+# 若此文件已填入真实凭证，取消下行注释：
+# set-tm-env.ps1
+
+# ---------- 运行时缓存（IMP-01 后已锚定 %LOCALAPPDATA%，此为历史残留）----------
+.cache/
+
+# ---------- 历史补丁备份（开发过程产物）----------
+.backup/
+
+# ---------- 日志 ----------
+*.log
+npm-debug.log*
+
+# ---------- npm 打包产物 ----------
+*.tgz
+
+# ---------- OS ----------
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ---------- IDE ----------
+.vscode/*
+!.vscode/mcp.json
+.idea/
+*.swp
+
+# ---------- 临时/调试文件（历史脚本曾用过的名字）----------
+cq.txt
+res.txt
+tc.txt
+scan.txt
+reg.txt
+reg-out.txt
+reg-err.txt
+out.json
+result.txt
+_*.*
+!_gitignore-template
+
+# ---------- TypeScript ----------
+*.tsbuildinfo
