@@ -10,6 +10,7 @@ import { mapsApi } from "../api/maps.js";
 import { oauthAccountsApi } from "../api/oauth-accounts.js";
 import { initZoneHelper, getZoneId } from "../utils/zone-helper.js";
 import { zoneResolver } from "../utils/zone-resolver.js";
+import { formatTimes, formatTime, formatDelta } from "../utils/time-format.js";
 
 // ============ Zod Schema 定义 ============
 
@@ -41,22 +42,6 @@ export const SeasonalPlayerRecordSchema = z.object({
 
 // ============ 辅助函数 ============
 
-function formatTime(ms: number): string {
-  if (ms < 0) return "N/A";
-  const minutes = Math.floor(ms / 60000);
-  const seconds = Math.floor((ms % 60000) / 1000);
-  const millis = ms % 1000;
-  return `${minutes}:${seconds.toString().padStart(2, "0")}.${millis.toString().padStart(3, "0")}`;
-}
-
-function formatDelta(ms: number): string {
-  const sign = ms < 0 ? "-" : "+";
-  const abs = Math.abs(ms);
-  const minutes = Math.floor(abs / 60000);
-  const seconds = Math.floor((abs % 60000) / 1000);
-  const millis = abs % 1000;
-  return `${sign}${minutes}:${seconds.toString().padStart(2, "0")}.${millis.toString().padStart(3, "0")}`;
-}
 
 // IMP-07: 返回 {id} 或 {error} 结构化结果（区分"名字不存在"与"请求失败"）
 async function resolveAccountIdEx(
@@ -89,8 +74,10 @@ export async function getSeasonalCampaigns(args: z.infer<typeof SeasonalCampaign
       year: c.year,
       week: c.week,
       mapCount: c.playlist.length,
-      startTime: new Date(c.startTimestamp * 1000).toISOString(),
-      endTime: new Date(c.endTimestamp * 1000).toISOString(),
+      startTime: formatTimes(c.startTimestamp, (args as any).timezoneOffset ?? 8).utc,
+      startTimeLocal: formatTimes(c.startTimestamp, (args as any).timezoneOffset ?? 8).local,
+      endTime: formatTimes(c.endTimestamp, (args as any).timezoneOffset ?? 8).utc,
+      endTimeLocal: formatTimes(c.endTimestamp, (args as any).timezoneOffset ?? 8).local,
     })),
   };
 }
@@ -126,7 +113,7 @@ export async function getSeasonalLeaderboard(args: z.infer<typeof SeasonalLeader
   const map = maps[args.mapIndex];
 
   await initZoneHelper();
-  const zoneId = getZoneId(args.zone);
+  const zoneId = await getZoneId(args.zone);
   if (!zoneId) {
     return { success: false, error: `未找到地区 "${args.zone}"` };
   }
@@ -180,7 +167,8 @@ export async function getSeasonalLeaderboard(args: z.infer<typeof SeasonalLeader
         beatAuthor: at >= 0 && r.score >= 0 ? r.score < at : null,
         zoneId: r.zoneId,
         zoneName: r.zoneName,
-        timestamp: new Date(r.timestamp * 1000).toISOString(),
+        timestamp: formatTimes(r.timestamp, (args as any).timezoneOffset ?? 8).utc,
+        timestampLocal: formatTimes(r.timestamp, (args as any).timezoneOffset ?? 8).local,
       })),
     },
   };
@@ -232,7 +220,7 @@ export async function getSeasonalPlayerRecord(args: z.infer<typeof SeasonalPlaye
   let zoneName: string | null = null;
   if (args.zone) {
     await initZoneHelper();
-    const zoneId = getZoneId(args.zone);
+    const zoneId = await getZoneId(args.zone);
     if (zoneId) {
       const zoneTops = await leaderboardsApi.getZoneTop5(args.seasonUid, map.mapUid, zoneId);
       const zoneRecord = zoneTops.find((r: any) => r.accountId === resolvedAccountId);
@@ -268,7 +256,9 @@ export async function getSeasonalPlayerRecord(args: z.infer<typeof SeasonalPlaye
       zoneName,
       searchedUpTo,
       pagesFetched,
-      timestamp: new Date(record.timestamp * 1000).toISOString(),
+      timestamp: formatTimes(record.timestamp, (args as any).timezoneOffset ?? 8).utc,
+      timestampLocal: formatTimes(record.timestamp, (args as any).timezoneOffset ?? 8).local,
+      timestampTz: formatTimes(record.timestamp, (args as any).timezoneOffset ?? 8).tzLabel,
     },
   };
 }

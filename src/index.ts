@@ -26,7 +26,7 @@ const tools = [
   {
     name: "get_current_weekly_shorts",
     description: "获取当前 Weekly Shorts 活动信息（含 5 张图列表）。无需参数；如需指定周，请用 get_weekly_shorts_maps。",
-    inputSchema: { type: "object", description: "无需参数（返回当前周信息）", properties: {}, additionalProperties: false },
+    inputSchema: { type: "object", description: "无需参数（返回当前周信息；timezoneOffset 控制时间展示时区，默认 UTC+8）", properties: { timezoneOffset: { type: "integer", minimum: -12, maximum: 14, default: 8, description: "时区偏移小时数（默认 8=UTC+8 北京时间）；影响 *Local 后缀字段的展示" } }, additionalProperties: false },
     handler: async (args: any) => getCurrentWeeklyShorts(args ?? {})
   },
   {
@@ -36,6 +36,7 @@ const tools = [
       type: "object",
       properties: {
         weekOffset: { type: "integer", minimum: 0, maximum: 200, default: 0, description: "周偏移：0=本周，1=上周，2=上上周…" },
+        timezoneOffset: { type: "integer", minimum: -12, maximum: 14, default: 8, description: "时区偏移小时数（默认 8=UTC+8 北京时间）；影响 *Local 后缀字段的展示" },
         offset: { type: "integer", minimum: 0, maximum: 200, description: "[已废弃，请改用 weekOffset] 周偏移" }
       },
       additionalProperties: false
@@ -51,7 +52,8 @@ const tools = [
         mapIndex: { type: "integer", minimum: 0, maximum: 4, description: "地图索引（0-4，对应该周 5 张图）" },
         zone: { type: "string", description: "地区名（如 China、France）" },
         length: { type: "integer", minimum: 1, maximum: 5, default: 5, description: "返回条数（地区榜固定 5，兼容保留）" },
-        weekOffset: { type: "integer", minimum: 0, maximum: 200, default: 0, description: "周偏移：0=本周，1=上周…（默认 0）" }
+        timezoneOffset: { type: "integer", minimum: -12, maximum: 14, default: 8, description: "时区偏移小时数（默认 8=UTC+8 北京时间）；影响 *Local 后缀字段的展示" },
+        weekOffset: { type: "integer", minimum: 0, maximum: 200, default: 0, description: "周偏移：0=本周，1=上周…（默认 0）" },
       },
       required: ["mapIndex", "zone"],
       additionalProperties: false
@@ -69,7 +71,8 @@ const tools = [
         playerName: { type: "string", description: "玩家显示名，与 accountId 二选一" },
         zone: { type: "string", description: "可选：查看该玩家在此地区的排名" },
         maxRank: { type: "integer", minimum: 100, maximum: 10000, default: 100, description: "全球榜深查上限（100-10000，越大越慢）" },
-        weekOffset: { type: "integer", minimum: 0, maximum: 200, default: 0, description: "周偏移：0=本周，1=上周…（默认 0）" }
+        timezoneOffset: { type: "integer", minimum: -12, maximum: 14, default: 8, description: "时区偏移小时数（默认 8=UTC+8 北京时间）；影响 *Local 后缀字段的展示" },
+        weekOffset: { type: "integer", minimum: 0, maximum: 200, default: 0, description: "周偏移：0=本周，1=上周…（默认 0）" },
       },
       required: ["mapIndex"],
       additionalProperties: false
@@ -83,6 +86,7 @@ const tools = [
       type: "object",
       properties: {
         length: { type: "integer", minimum: 1, maximum: 50, default: 10, description: "返回活动数量（1-50）" },
+        timezoneOffset: { type: "integer", minimum: -12, maximum: 14, default: 8, description: "时区偏移小时数（默认 8=UTC+8 北京时间）；影响 *Local 后缀字段的展示" },
         offset: { type: "integer", minimum: 0, default: 0, description: "分页偏移（跳过前 N 个赛季）" }
       },
       additionalProperties: false
@@ -111,7 +115,8 @@ const tools = [
         seasonUid: { type: "string", description: "赛季 UID" },
         mapIndex: { type: "integer", minimum: 0, description: "地图索引（0 起）" },
         zone: { type: "string", description: "地区名（如 China）" },
-        length: { type: "integer", minimum: 1, maximum: 5, default: 5, description: "返回条数（地区榜固定 5，兼容保留）" }
+        length: { type: "integer", minimum: 1, maximum: 5, default: 5, description: "返回条数（地区榜固定 5，兼容保留）" },
+        timezoneOffset: { type: "integer", minimum: -12, maximum: 14, default: 8, description: "时区偏移小时数（默认 8=UTC+8 北京时间）；影响 *Local 后缀字段的展示" },
       },
       required: ["seasonUid", "mapIndex", "zone"],
       additionalProperties: false
@@ -129,7 +134,8 @@ const tools = [
         accountId: { type: "string", description: "玩家 Account ID (UUID)，与 playerName 二选一" },
         playerName: { type: "string", description: "玩家显示名，与 accountId 二选一" },
         zone: { type: "string", description: "可选：查看该玩家在此地区的排名" },
-        maxRank: { type: "integer", minimum: 100, maximum: 10000, default: 100, description: "全球榜深查上限（100-10000，越大越慢）" }
+        maxRank: { type: "integer", minimum: 100, maximum: 10000, default: 100, description: "全球榜深查上限（100-10000，越大越慢）" },
+        timezoneOffset: { type: "integer", minimum: -12, maximum: 14, default: 8, description: "时区偏移小时数（默认 8=UTC+8 北京时间）；影响 *Local 后缀字段的展示" },
       },
       required: ["seasonUid", "mapIndex"],
       additionalProperties: false
@@ -148,7 +154,8 @@ const tools = [
         zone: { type: "string", description: "地区名，默认 China" },
         playerName: { type: "string", description: "玩家显示名（与 accountId 二选一）" },
         accountId: { type: "string", description: "玩家 accountId（与 playerName 二选一）" },
-        maxRank: { type: "integer", minimum: 100, maximum: 10000, default: 100, description: "全球榜深查上限（100-10000）" }
+        maxRank: { type: "integer", minimum: 100, maximum: 10000, default: 100, description: "全球榜深查上限（100-10000）" },
+        timezoneOffset: { type: "integer", minimum: -12, maximum: 14, default: 8, description: "时区偏移小时数（默认 8=UTC+8 北京时间）；影响 *Local 后缀字段的展示" },
       },
       required: ["club", "campaign", "mapIndex"],
       additionalProperties: false

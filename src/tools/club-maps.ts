@@ -6,6 +6,7 @@ import { clubsApi } from "../api/clubs.js";
 import { leaderboardsApi } from "../api/leaderboards.js";
 import { mapsApi } from "../api/maps.js";
 import { oauthAccountsApi } from "../api/oauth-accounts.js";
+import { formatTime, formatDelta, formatTimes } from "../utils/time-format.js";
 import { initZoneHelper, getZoneId } from "../utils/zone-helper.js";
 import { zoneResolver } from "../utils/zone-resolver.js";
 
@@ -19,22 +20,6 @@ export const ClubMapZoneLeaderboardSchema = z.object({
   maxRank: z.number().int().min(100).max(10000).default(100).describe("全球榜深查上限"),
 });
 
-function formatTime(ms: number): string {
-  if (ms < 0) return "N/A";
-  const m = Math.floor(ms / 60000);
-  const s = Math.floor((ms % 60000) / 1000);
-  const ms2 = ms % 1000;
-  return m + ":" + String(s).padStart(2, "0") + "." + String(ms2).padStart(3, "0");
-}
-
-function formatDelta(ms: number): string {
-  const sign = ms < 0 ? "-" : "+";
-  const abs = Math.abs(ms);
-  const m = Math.floor(abs / 60000);
-  const s = Math.floor((abs % 60000) / 1000);
-  const ms2 = abs % 1000;
-  return sign + m + ":" + String(s).padStart(2, "0") + "." + String(ms2).padStart(3, "0");
-}
 
 export async function getClubMapZoneLeaderboard(args: z.infer<typeof ClubMapZoneLeaderboardSchema>) {
   const clubId = await clubsApi.resolveClubId(args.club);
@@ -53,7 +38,7 @@ export async function getClubMapZoneLeaderboard(args: z.infer<typeof ClubMapZone
 
   const zoneName = args.zone || "China";
   await initZoneHelper();
-  const zoneId = getZoneId(zoneName);
+  const zoneId = await getZoneId(zoneName);
   if (!zoneId) return { success: false, error: "未找到地区: " + zoneName };
 
   // 官方地区榜(Personal_Best + zoneId) 前 5

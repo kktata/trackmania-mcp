@@ -8,6 +8,7 @@ import { mapsApi } from "../api/maps.js";
 import { oauthAccountsApi } from "../api/oauth-accounts.js";
 import { initZoneHelper, getZoneId } from "../utils/zone-helper.js";
 import { zoneResolver } from "../utils/zone-resolver.js";
+import { formatTimes, formatTime, formatDelta } from "../utils/time-format.js";
 import type { CampaignMap, LeaderboardEntry } from "../types/index.js";
 
 // ============ Zod Schema 定义 ============
@@ -41,22 +42,6 @@ export const WeeklyShortsPlayerRecordSchema = z.object({
 
 // ============ 辅助函数 ============
 
-function formatTime(ms: number): string {
-  if (ms < 0) return "N/A";
-  const minutes = Math.floor(ms / 60000);
-  const seconds = Math.floor((ms % 60000) / 1000);
-  const millis = ms % 1000;
-  return `${minutes}:${seconds.toString().padStart(2, "0")}.${millis.toString().padStart(3, "0")}`;
-}
-
-function formatDelta(ms: number): string {
-  const sign = ms < 0 ? "-" : "+";
-  const abs = Math.abs(ms);
-  const minutes = Math.floor(abs / 60000);
-  const seconds = Math.floor((abs % 60000) / 1000);
-  const millis = abs % 1000;
-  return `${sign}${minutes}:${seconds.toString().padStart(2, "0")}.${millis.toString().padStart(3, "0")}`;
-}
 
 async function getCampaignAt(weekOffset = 0) {
   const campaign = await campaignsApi.getWeeklyShortsAt(weekOffset);
@@ -97,8 +82,11 @@ export async function getCurrentWeeklyShorts(args: z.infer<typeof WeeklyShortsCu
       seasonUid: campaign.seasonUid,
       week: campaign.week,
       year: campaign.year,
-      startTime: new Date(campaign.startTimestamp * 1000).toISOString(),
-      endTime: new Date(campaign.endTimestamp * 1000).toISOString(),
+      startTime: formatTimes(campaign.startTimestamp, (args as any).timezoneOffset ?? 8).utc,
+      startTimeLocal: formatTimes(campaign.startTimestamp, (args as any).timezoneOffset ?? 8).local,
+      endTime: formatTimes(campaign.endTimestamp, (args as any).timezoneOffset ?? 8).utc,
+      endTimeLocal: formatTimes(campaign.endTimestamp, (args as any).timezoneOffset ?? 8).local,
+      timeTz: formatTimes(campaign.startTimestamp, (args as any).timezoneOffset ?? 8).tzLabel,
       maps: campaign.playlist.map((m, i) => ({
         index: i,
         mapUid: m.mapUid,
@@ -139,7 +127,7 @@ export async function getWeeklyShortsLeaderboard(args: z.infer<typeof WeeklyShor
   const map = campaign.playlist[args.mapIndex];
 
   await initZoneHelper();
-  const zoneId = getZoneId(args.zone);
+  const zoneId = await getZoneId(args.zone);
   if (!zoneId) {
     return { success: false, error: `未找到地区 "${args.zone}"` };
   }
@@ -193,7 +181,8 @@ export async function getWeeklyShortsLeaderboard(args: z.infer<typeof WeeklyShor
         beatAuthor: at >= 0 && r.score >= 0 ? r.score < at : null,
         zoneId: r.zoneId,
         zoneName: r.zoneName,
-        timestamp: new Date(r.timestamp * 1000).toISOString(),
+        timestamp: formatTimes(r.timestamp, (args as any).timezoneOffset ?? 8).utc,
+        timestampLocal: formatTimes(r.timestamp, (args as any).timezoneOffset ?? 8).local,
       })),
     },
   };
@@ -241,7 +230,7 @@ export async function getWeeklyShortsPlayerRecord(args: z.infer<typeof WeeklySho
   let zoneName: string | null = null;
   if (args.zone) {
     await initZoneHelper();
-    const zoneId = getZoneId(args.zone);
+    const zoneId = await getZoneId(args.zone);
     if (zoneId) {
       const zoneTops = await leaderboardsApi.getZoneTop5(campaign.seasonUid, map.mapUid, zoneId);
       const zoneRecord = zoneTops.find((r) => r.accountId === resolvedAccountId);
@@ -277,7 +266,9 @@ export async function getWeeklyShortsPlayerRecord(args: z.infer<typeof WeeklySho
       zoneName,
       searchedUpTo,
       pagesFetched,
-      timestamp: new Date(record.timestamp * 1000).toISOString(),
+      timestamp: formatTimes(record.timestamp, (args as any).timezoneOffset ?? 8).utc,
+      timestampLocal: formatTimes(record.timestamp, (args as any).timezoneOffset ?? 8).local,
+      timestampTz: formatTimes(record.timestamp, (args as any).timezoneOffset ?? 8).tzLabel,
     },
   };
 }

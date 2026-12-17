@@ -7,7 +7,7 @@ import { getClubMapZoneLeaderboard } from "./src/tools/club-maps.js";
 const SEASON = "c61c3b42-f1ef-43a9-be77-ff0d8a8220a9"; // Summer 2026
 const SEASON_MAP = 24;
 const PLAYER = "001c2583-3863-40db-bbc8-0379c8ebfc4b"; // plixy999
-const WS_PLAYER = "4ce5ec56-832f-40d2-8e95-c8e7297caaa2"; // hajinmi (2026-11-28 Week102 中国#1, 全球444, maxRank 500 内)
+const WS_PLAYER = "37fe992f-ed06-4c0e-8c9a-a8a2b8bec181"; // Daniel1521 (2026-12-14 Week105 中国#1, 全球23)
 
 let pass = 0;
 let fail = 0;
@@ -35,6 +35,7 @@ await run("T2 get_weekly_shorts_player_record", async () => {
   check("success", r.success === true);
   check("playerName", !!r.data?.playerName, String(r.data?.playerName));
   check("globalRank", typeof r.data?.globalRank === "number", String(r.data?.globalRank));
+check("timestampLocal (UTC+8)", !!r.data?.timestampLocal && !r.data.timestampLocal.includes("T"), String(r.data?.timestampLocal));
 });
 
 await run("T3 get_seasonal_zone_leaderboard", async () => {
