@@ -6,7 +6,7 @@
 import { z } from "zod";
 import { campaignsApi } from "../api/campaigns.js";
 import { leaderboardsApi } from "../api/leaderboards.js";
-import { mapsApi } from "../api/maps.js";
+import { mapsApi, stripFormatting } from "../api/maps.js";
 import { oauthAccountsApi } from "../api/oauth-accounts.js";
 import { initZoneHelper, getZoneId } from "../utils/zone-helper.js";
 import { zoneResolver } from "../utils/zone-resolver.js";
@@ -87,16 +87,28 @@ export async function getSeasonalCampaignMaps(args: z.infer<typeof SeasonalCampa
   if (!campaign || campaign.playlist.length === 0) {
     return { success: false, error: "未找到该赛季或该赛季无地图" };
   }
+  // IMP-08: 批量拉地图元数据（25 uid 一次请求），列表直接含图名/作者时间/金牌时间
+  const uids = campaign.playlist.map((m: any) => m.mapUid);
+  const mapInfos = await mapsApi.getMapInfoByUids(uids);
+  const infoByUid = new Map(mapInfos.map((mi: any) => [mi.uid, mi]));
+
   return {
     success: true,
     data: {
       seasonUid: args.seasonUid,
       seasonName: campaign.name,
-      maps: campaign.playlist.map((m: any, i: number) => ({
-        index: i,
-        mapUid: m.mapUid,
-        position: m.position,
-      })),
+      maps: campaign.playlist.map((m: any, i: number) => {
+        const info = infoByUid.get(m.mapUid);
+        return {
+          index: i,
+          mapUid: m.mapUid,
+          position: m.position,
+          // IMP-08: 附元数据
+          mapName: info ? stripFormatting(info.name) : null,
+          authorTime: info ? info.authorTime : null,
+          goldTime: info ? info.goldTime : null,
+        };
+      }),
     },
   };
 }
@@ -211,7 +223,7 @@ export async function getSeasonalPlayerRecord(args: z.infer<typeof SeasonalPlaye
   if (!record) {
     return {
       success: false,
-      error: `该玩家未在全球榜前 ${searchedUpTo} 名中（已扫描 ${pagesFetched} 页）`,
+      error: `该玩家未在全球榜前 ${searchedUpTo} 名中（已扫描 ${pagesFetched} 页）${found.suggestionMaxRank ? `；${found.note}` : ""}`,
     };
   }
 
@@ -261,4 +273,104 @@ export async function getSeasonalPlayerRecord(args: z.infer<typeof SeasonalPlaye
       timestampTz: formatTimes(record.timestamp, (args as any).timezoneOffset ?? 8).tzLabel,
     },
   };
+}
+
+
+// ============ IMP-08: 批量地区榜（复数 Tool）============
+// 设计：一次调用查多张图（mapIndexes 数组或整赛季模式），地区榜 5 图/批顺序执行
+// 收益：整赛季 25 图从 25+ 次调用降至 5-7 次（batchSize=5）
+
+export const SeasonalZoneLeaderboardsSchema = z.object({
+  seasonUid: z.string().uuid().describe("赛季 UID"),
+  mapIndexes: z.array(z.number().int().min(0)).optional().describe("地图索引数组（如 [0,1,2,3,4]）；缺省 = 整赛季全部地图"),
+  zone: z.string().describe("地区名称（如 China、湖北省）"),
+  length: z.number().int().min(1).max(5).default(5).describe("每图返回条数（地区榜固定 5）"),
+  timezoneOffset: z.number().int().min(-12).max(14).default(8).describe("时区偏移（默认 8=UTC+8）"),
+});
+
+export async function getSeasonalZoneLeaderboards(args: z.infer<typeof SeasonalZoneLeaderboardsSchema>) {
+  const campaign = await campaignsApi.getSeasonalCampaignByUid(args.seasonUid);
+  if (!campaign) return { success: false, error: "未找到该赛季" };
+  const maps = campaign.playlist;
+  if (maps.length === 0) return { success: false, error: "该赛季无地图" };
+
+  // 索引集合：显式指定 或 整赛季
+  const indexes: number[] = args.mapIndexes ?? maps.map((_: any, i: number) => i);
+  const bad = indexes.filter((i) => i >= maps.length);
+  if (bad.length > 0) return { success: false, error: `地图索引超出范围: ${bad.join(",")}（有效 0-${maps.length - 1}）` };
+
+  await initZoneHelper();
+  const zoneId = await getZoneId(args.zone);
+  if (!zoneId) return { success: false, error: `未找到地区 "${args.zone}"` };
+
+  // IMP-08: 批量拉元数据（一次请求）
+  const uids = indexes.map((i) => maps[i].mapUid);
+  const mapInfos = await mapsApi.getMapInfoByUids(uids);
+  const infoByUid = new Map(mapInfos.map((mi: any) => [mi.uid, mi]));
+  const resolvedZoneName = await zoneResolver.resolve(zoneId);
+
+  // 5 图/批 顺序执行（遵守限流；每批内并行 1 次榜单请求 + 共享元数据）
+  const BATCH = 5;
+  const results: any[] = [];
+  let namesFailed = 0;
+  for (let b = 0; b < indexes.length; b += BATCH) {
+    const batch = indexes.slice(b, b + BATCH);
+    const perMap = await Promise.all(
+      batch.map(async (idx) => {
+        const m = maps[idx];
+        const info = infoByUid.get(m.mapUid);
+        const data = await leaderboardsApi.getLeaderboard({
+          groupUid: args.seasonUid, mapUid: m.mapUid, zoneId, onlyWorld: false,
+        });
+        const tops = data.tops[0]?.top || [];
+        const names = await oauthAccountsApi.resolveNames(tops.map((r: any) => r.accountId));
+        const failed = oauthAccountsApi.getLastFailedIds();
+        if (failed.size > 0) namesFailed += failed.size;
+        const at = info ? info.authorTime : -1;
+        return {
+          mapIndex: idx,
+          mapUid: m.mapUid,
+          mapName: info ? stripFormatting(info.name) : null,
+          authorTime: at >= 0 ? formatTime(at) : null,
+          goldTime: info ? formatTime(info.goldTime) : null,
+          resolvedZoneName: data.tops[0]?.zoneName || resolvedZoneName,
+          records: tops.map((r: any, i: number) => ({
+            rank: i + 1,
+            playerName: names[r.accountId] ?? null,
+            nameResolved: failed.size === 0 ? undefined : !failedIdsHas(failed, r.accountId),
+            score: r.score,
+            timeFormatted: formatTime(r.score),
+            vsAuthor: at >= 0 && r.score >= 0 ? formatDelta(r.score - at) : null,
+            beatAuthor: at >= 0 && r.score >= 0 ? r.score < at : null,
+            zoneName: r.zoneName,
+            timestamp: formatTimes(r.timestamp, args.timezoneOffset ?? 8).utc,
+            timestampLocal: formatTimes(r.timestamp, args.timezoneOffset ?? 8).local,
+          })),
+        };
+      })
+    );
+    results.push(...perMap);
+  }
+
+  return {
+    success: true,
+    data: {
+      seasonUid: args.seasonUid,
+      seasonName: campaign.name,
+      zone: args.zone,
+      zoneId,
+      resolvedZoneName,
+      mapCount: results.length,
+      timezoneOffset: args.timezoneOffset ?? 8,
+      ...(namesFailed > 0 ? {
+        incomplete: true,
+        incompleteDetail: { namesFailed, note: "部分玩家名解析失败（nameResolved:false 条目），成绩与排名数据完整" },
+      } : {}),
+      maps: results,
+    },
+  };
+}
+
+function failedIdsHas(failed: Set<string>, id: string): boolean {
+  return failed.has(id);
 }

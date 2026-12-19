@@ -20,6 +20,7 @@ import {
   getSeasonalPlayerRecord,
 } from "./tools/seasonal-maps.js";
 import { getClubMapZoneLeaderboard } from "./tools/club-maps.js";
+import { getSeasonalZoneLeaderboards } from "./tools/seasonal-maps.js";
 import { validateArgs } from "./utils/validate-args.js";
 
 const tools = [
@@ -161,6 +162,23 @@ const tools = [
       additionalProperties: false
     },
     handler: async (args: any) => getClubMapZoneLeaderboard(args ?? {})
+  },
+  {
+    name: "get_seasonal_zone_leaderboards",
+    description: "【批量】一次查询赛季多张图/整赛季的地区排行榜（每图前 5）。IMP-08: 整赛季 25 图从 25+ 次调用降至 5-7 次网络请求",
+    inputSchema: {
+      type: "object",
+      properties: {
+        seasonUid: { type: "string", description: "赛季 UID" },
+        mapIndexes: { type: "array", items: { type: "integer", minimum: 0 }, description: "地图索引数组（如 [0,1,2]）；缺省=整赛季全部地图" },
+        zone: { type: "string", description: "地区名（如 China、湖北省、Hubei；支持英文/拼音/中文简称）" },
+        length: { type: "integer", minimum: 1, maximum: 5, default: 5, description: "每图返回条数（地区榜固定 5）" },
+        timezoneOffset: { type: "integer", minimum: -12, maximum: 14, default: 8, description: "时区偏移小时数（默认 8=UTC+8 北京时间）；影响 *Local 后缀字段的展示" }
+      },
+      required: ["seasonUid", "zone"],
+      additionalProperties: false
+    },
+    handler: async (args: any) => getSeasonalZoneLeaderboards(args ?? {})
   }
 ] as const;
 

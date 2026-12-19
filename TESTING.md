@@ -69,6 +69,15 @@ npm run dev
 预期: 返回该战役该图官方地区榜(默认China)前5 + 玩家地区/全球排名 + authorMedal(作者分数线) + beatAuthor
 ```
 
+### 9. get_seasonal_zone_leaderboards（核心·批量 IMP-08）
+
+```
+get_seasonal_zone_leaderboards { seasonUid: "c61c3b42-f1ef-43a9-be77-ff0d8a8220a9", mapIndexes: [0,1,2], zone: "China" }
+```
+预期：一次返回 3 张图的地区前 5（含 mapName/authorTime/records/timestampLocal）。
+整赛季模式：省略 mapIndexes 即查全部 25 图（内部 5 图/批）。
+IMP-09：同会话重复查询同一玩家，第二次 pagesFetched 应显著下降（页缓存命中）。
+
 ## 边界情况测试
 
 - [ ] mapIndex 越界（如 5、-1）→ 应返回错误信息

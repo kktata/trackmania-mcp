@@ -222,7 +222,7 @@ export async function getWeeklyShortsPlayerRecord(args: z.infer<typeof WeeklySho
   if (!record) {
     return {
       success: false,
-      error: `该玩家未在全球榜前 ${searchedUpTo} 名中（已扫描 ${pagesFetched} 页）`,
+      error: `该玩家未在全球榜前 ${searchedUpTo} 名中（已扫描 ${pagesFetched} 页）${found.suggestionMaxRank ? `；${found.note}` : ""}`,
     };
   }
 

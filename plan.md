@@ -207,3 +207,22 @@ ApiClient (单例, 3 个 Axios 实例)
 - 错误处理：超出历史 -> "未找到第 N 周前的 Weekly Shorts（可能超出历史）"
 - **实测结论：往周成绩已解封**（当前周 score=-1；往周为真实用时，如 Week 91 map0 reules1 = 0:15.474）
 - MCP 参数契约补齐：所有 property 均有 description；6 个 Tool 声明 required
+
+
+---
+
+## IMP-08/09（第四批·性能，2026-12-17 完成）
+
+| IMP | 内容 | 效果 |
+|-----|------|------|
+| IMP-08① | seasonUid->Campaign 10 分钟缓存 | 不再每次拉 50 条列表 |
+| IMP-08② | getSeasonalCampaignMaps 附 mapName/authorTime/goldTime（批量 1 次请求） | 地图列表直接含图名 |
+| IMP-08③ | 新增 get_seasonal_zone_leaderboards（批量 Tool，5 图/批） | 整赛季 25+ 次调用 -> 1 次调用（内部 5-7 次网络请求） |
+| IMP-09① | 全球榜页级缓存（map+offset，TTL 10 分钟） | 同会话重查/多玩家反查共享已扫页（实测 7 页/15.9s -> 0 页/0.88s） |
+| IMP-09② | 未命中错误附 suggestionMaxRank 建议值 | 不再瞎试 maxRank 档位 |
+
+验证：回归 37/37；批量 3 图实测 35.9s（3 次 O(1) 元数据批量 + 15 次榜单请求，限流 1.5 req/s 主导耗时）。
+
+## 版本记录
+- 2026-12-05 v1.0.1（tag mcp_trackmania_V1.0.1）：9 Tools + 时区输出 + zone 回退
+- 2026-12-17 第四批完成后：10 Tools（含批量榜单）

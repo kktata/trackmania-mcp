@@ -56,9 +56,18 @@ export class CampaignsApi {
   }
 
   // 【C 方案】按 seasonUid 取完整赛季对象（含 name，用于把 UUID 还原成人话）
+  // IMP-08: 加 seasonUid->Campaign 缓存（TTL 10 分钟），避免每次拉 50 条列表再 find
+  private campaignCache = new Map<string, { campaign: Campaign; ts: number }>();
+  private readonly CAMPAIGN_CACHE_TTL = 10 * 60 * 1000;
+
   async getSeasonalCampaignByUid(seasonUid: string): Promise<Campaign | null> {
+    const hit = this.campaignCache.get(seasonUid);
+    if (hit && Date.now() - hit.ts < this.CAMPAIGN_CACHE_TTL) return hit.campaign;
+
     const campaigns = await this.getSeasonalCampaigns(50, 0);
-    return campaigns.find((c) => c.seasonUid === seasonUid) || null;
+    const found = campaigns.find((c) => c.seasonUid === seasonUid) || null;
+    if (found) this.campaignCache.set(seasonUid, { campaign: found, ts: Date.now() });
+    return found;
   }
 
   // 获取 Weekly Grands
