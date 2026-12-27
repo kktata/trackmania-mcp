@@ -21,7 +21,9 @@ import {
 } from "./tools/seasonal-maps.js";
 import { getClubMapZoneLeaderboard } from "./tools/club-maps.js";
 import { getSeasonalZoneLeaderboards } from "./tools/seasonal-maps.js";
+import { getServerStats, healthCheck } from "./tools/diagnostics.js";
 import { validateArgs } from "./utils/validate-args.js";
+import { recordToolCall } from "./utils/stats.js";
 
 const tools = [
   {
@@ -179,6 +181,18 @@ const tools = [
       additionalProperties: false
     },
     handler: async (args: any) => getSeasonalZoneLeaderboards(args ?? {})
+  },
+  {
+    name: "get_server_stats",
+    description: "获取 MCP 服务运行统计（各 Tool 调用次数/API 请求数/缓存命中率/运行时长）。进程级计数，重启清零。",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    handler: async () => getServerStats()
+  },
+  {
+    name: "health_check",
+    description: "健康自检：并行探测 Nadeo Core/Live/OAuth API 可达性与 Service Account token 有效性（网络抖动时 5 秒定位故障域）。overall: healthy/degraded/down",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    handler: async () => healthCheck()
   }
 ] as const;
 
@@ -217,6 +231,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       };
     }
     const result = await tool.handler(args);
+    recordToolCall(name); // 【方向5】运行统计埋点
     return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
   } catch (error: any) {
     // IMP-03: 结构化错误——区分 OAuth/超时/网络/限流，带 retryable 供调用方决策

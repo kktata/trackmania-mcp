@@ -1,27 +1,29 @@
 // src/api/client.ts
-// Í³Ò» API ¿Í»§¶Ë£º3 ¸ö Axios ÊµÀý + À¹½ØÆ÷ (×Ô¶¯×¢Èë Token¡¢ÏÞÁ÷¡¢401 ÖØÊÔ)
+// Í³Ò» API ï¿½Í»ï¿½ï¿½Ë£ï¿½3 ï¿½ï¿½ Axios Êµï¿½ï¿½ + ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ (ï¿½Ô¶ï¿½×¢ï¿½ï¿½ Tokenï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½401 ï¿½ï¿½ï¿½ï¿½)
 
 import axios, { AxiosInstance } from "axios";
 import { config } from "../config/env.js";
 import { tokenManager } from "../auth/token-manager.js";
 import { rateLimiter } from "../utils/rate-limiter.js";
+import { recordApiRequest } from "../utils/stats.js";
 
 function createClient(baseURL: string, audience: "NadeoServices" | "NadeoLiveServices"): AxiosInstance {
   const client = axios.create({
     baseURL,
-    timeout: config.httpTimeoutMs, // ¡¾B1¡¿default; per-request timeout can override ¡¾B4¡¿
+    timeout: config.httpTimeoutMs, // ï¿½ï¿½B1ï¿½ï¿½default; per-request timeout can override ï¿½ï¿½B4ï¿½ï¿½
     headers: { "User-Agent": config.userAgent },
   });
 
-  // ÇëÇóÀ¹½Ø£ºÏÞÁ÷ + ×¢Èë Token
+  // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ø£ï¿½ï¿½ï¿½ï¿½ï¿½ + ×¢ï¿½ï¿½ Token
   client.interceptors.request.use(async (req) => {
     await rateLimiter.acquire();
     const token = await tokenManager.getToken(audience);
     req.headers.set("Authorization", `nadeo_v1 t=${token}`);
+    recordApiRequest(); // ã€æ–¹å‘5ã€‘API è¯·æ±‚è®¡æ•°
     return req;
   });
 
-  // ÏìÓ¦À¹½Ø£º401 Çå³ý»º´æ²¢ÖØÊÔÒ»´Î
+  // ï¿½ï¿½Ó¦ï¿½ï¿½ï¿½Ø£ï¿½401 ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½æ²¢ï¿½ï¿½ï¿½ï¿½Ò»ï¿½ï¿½
   client.interceptors.response.use(
     (res) => res,
     async (error) => {

@@ -1,4 +1,4 @@
-﻿# trackmania-mcp git 纳管文件清单（36 个）
+﻿# trackmania-mcp git 纳管文件清单（38 个）
 # 原则：源码 + 项目定义 + 模板 + 文档 + 开发脚本入库
 # 排除（由 .gitignore / .git\info\exclude 挡住）：
 #   node_modules/  dist/  .cache/  .backup/  set-tm-env.ps1(含真实凭证)
@@ -16,6 +16,7 @@ src/auth/token-manager.ts
 src/config/env.ts
 src/index.ts
 src/tools/club-maps.ts
+src/tools/diagnostics.ts
 src/tools/seasonal-maps.ts
 src/tools/weekly-shorts.ts
 src/types/index.ts
@@ -24,6 +25,7 @@ src/utils/validate-args.ts
 src/utils/zone-helper.ts
 src/utils/zone-resolver.ts
 src/utils/time-format.ts
+src/utils/stats.ts
 
 # ---------- 项目定义（3）----------
 package.json

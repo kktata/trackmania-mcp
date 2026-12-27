@@ -1,13 +1,8 @@
-﻿// regression.ts - 回归测试：6 个 Tool（含俱乐部地图地区榜）
+﻿// regression.ts - 回归测试：动态发现模式（方向5：根治硬编码常量过期）
 // 运行: . .\load-env.ps1 ; npx tsx regression.ts
 import { getWeeklyShortsLeaderboard, getWeeklyShortsPlayerRecord } from "./src/tools/weekly-shorts.js";
-import { getSeasonalLeaderboard, getSeasonalPlayerRecord } from "./src/tools/seasonal-maps.js";
+import { getSeasonalCampaigns, getSeasonalLeaderboard, getSeasonalPlayerRecord } from "./src/tools/seasonal-maps.js";
 import { getClubMapZoneLeaderboard } from "./src/tools/club-maps.js";
-
-const SEASON = "c61c3b42-f1ef-43a9-be77-ff0d8a8220a9"; // Summer 2026
-const SEASON_MAP = 24;
-const PLAYER = "001c2583-3863-40db-bbc8-0379c8ebfc4b"; // plixy999
-const WS_PLAYER = "37fe992f-ed06-4c0e-8c9a-a8a2b8bec181"; // Daniel1521 (2026-12-14 Week105 中国#1, 全球23)
 
 let pass = 0;
 let fail = 0;
@@ -21,6 +16,39 @@ async function run(name: string, fn: () => Promise<void>) {
   catch (e: any) { fail++; console.log("  [FAIL] " + name + " threw: " + (e && e.message ? e.message : e)); }
 }
 
+// ============ 动态 fixtures 发现 ============
+interface Fixtures {
+  seasonUid: string; seasonName: string; seasonMap: number;
+  player: string; playerName: string; wsPlayer: string;
+}
+async function discoverFixtures(): Promise<Fixtures> {
+  const camps = await getSeasonalCampaigns({ length: 5, offset: 0 } as any);
+  if (!camps.success || !camps.data?.length) throw new Error("season list failed");
+  const latest = camps.data[0];
+  const sl: any = await getSeasonalLeaderboard({ seasonUid: latest.seasonUid, mapIndex: 0, zone: "China", length: 5 } as any);
+  if (!sl.success || !sl.data?.records?.[0]?.accountId) throw new Error("season CN leaderboard failed (fixtures)");
+  const sRec = sl.data.records[0];
+  const wl: any = await getWeeklyShortsLeaderboard({ mapIndex: 0, zone: "China", length: 5 } as any);
+  if (!wl.success || !wl.data?.records?.[0]?.accountId) throw new Error("weekly CN leaderboard failed (fixtures)");
+  return {
+    seasonUid: latest.seasonUid, seasonName: latest.name, seasonMap: 0,
+    player: sRec.accountId, playerName: sRec.playerName ?? "", wsPlayer: wl.data.records[0].accountId,
+  };
+}
+
+let F: Fixtures;
+try {
+  console.log("== T0 fixtures discovery ==");
+  F = await discoverFixtures();
+  check("season discovered", !!F.seasonUid, F.seasonName);
+  check("season player discovered", !!F.player, F.playerName);
+  check("weekly player discovered", !!F.wsPlayer);
+} catch (e: any) {
+  console.log("\n[FATAL] fixtures discovery failed - likely NETWORK issue (Nadeo API unreachable), not code");
+  console.log("  " + (e && e.message ? e.message : e));
+  process.exit(1);
+}
+
 await run("T1 get_weekly_shorts_zone_leaderboard", async () => {
   const r: any = await getWeeklyShortsLeaderboard({ mapIndex: 0, zone: "China", length: 5 } as any);
   check("success", r.success === true);
@@ -31,15 +59,15 @@ await run("T1 get_weekly_shorts_zone_leaderboard", async () => {
 });
 
 await run("T2 get_weekly_shorts_player_record", async () => {
-  const r: any = await getWeeklyShortsPlayerRecord({ mapIndex: 0, accountId: WS_PLAYER, zone: "China", maxRank: 500 } as any);
+  const r: any = await getWeeklyShortsPlayerRecord({ mapIndex: 0, accountId: F.wsPlayer, zone: "China", maxRank: 500 } as any);
   check("success", r.success === true);
   check("playerName", !!r.data?.playerName, String(r.data?.playerName));
   check("globalRank", typeof r.data?.globalRank === "number", String(r.data?.globalRank));
-check("timestampLocal (UTC+8)", !!r.data?.timestampLocal && !r.data.timestampLocal.includes("T"), String(r.data?.timestampLocal));
+  check("timestampLocal (UTC+8)", !!r.data?.timestampLocal && !r.data.timestampLocal.includes("T"), String(r.data?.timestampLocal));
 });
 
 await run("T3 get_seasonal_zone_leaderboard", async () => {
-  const r: any = await getSeasonalLeaderboard({ seasonUid: SEASON, mapIndex: SEASON_MAP, zone: "China", length: 5 } as any);
+  const r: any = await getSeasonalLeaderboard({ seasonUid: F.seasonUid, mapIndex: F.seasonMap, zone: "China", length: 5 } as any);
   check("success", r.success === true);
   check("seasonName", !!r.data?.seasonName, String(r.data?.seasonName));
   check("mapName", !!r.data?.mapName, String(r.data?.mapName));
@@ -48,18 +76,17 @@ await run("T3 get_seasonal_zone_leaderboard", async () => {
 });
 
 await run("T4 get_seasonal_player_record (by accountId)", async () => {
-  const r: any = await getSeasonalPlayerRecord({ seasonUid: SEASON, mapIndex: SEASON_MAP, accountId: PLAYER, zone: "China", maxRank: 1000 } as any);
+  const r: any = await getSeasonalPlayerRecord({ seasonUid: F.seasonUid, mapIndex: F.seasonMap, accountId: F.player, zone: "China", maxRank: 500 } as any);
   check("success", r.success === true);
   check("playerName", !!r.data?.playerName, String(r.data?.playerName));
   check("globalRank", typeof r.data?.globalRank === "number", String(r.data?.globalRank));
 });
 
 await run("T5 get_seasonal_player_record (by playerName)", async () => {
-  const r: any = await getSeasonalPlayerRecord({ seasonUid: SEASON, mapIndex: SEASON_MAP, playerName: "plixy999", zone: "China", maxRank: 1000 } as any);
+  const r: any = await getSeasonalPlayerRecord({ seasonUid: F.seasonUid, mapIndex: F.seasonMap, playerName: F.playerName, zone: "China", maxRank: 500 } as any);
   check("success", r.success === true);
-  check("accountId resolved", !!r.data?.accountId, String(r.data?.accountId));
-  check("playerName echoed", r.data?.playerName === "plixy999", String(r.data?.playerName));
-  check("accountId returned (seasonal tool always includes it)", !!r.data?.accountId, String(r.data?.accountId));
+  check("accountId resolved", r.data?.accountId === F.player, String(r.data?.accountId));
+  check("playerName echoed", r.data?.playerName === F.playerName, String(r.data?.playerName));
 });
 
 await run("T6 get_club_map_zone_leaderboard", async () => {
