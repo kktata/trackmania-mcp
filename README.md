@@ -316,4 +316,5 @@ npm run regression   # 回归测试（需先配置环境变量）
 
 ## 📄 License
 
-MIT（或见仓库 LICENSE 文件）
+[CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) — 公有领域奉献，无任何限制。
+详见仓库 [LICENSE](LICENSE) 文件。
