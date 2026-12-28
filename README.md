@@ -18,6 +18,9 @@
 | `get_seasonal_zone_leaderboard` | 赛季图 + 指定地区排行榜（前 5） |
 | `get_seasonal_player_record` | 赛季图某玩家成绩 |
 | `get_club_map_zone_leaderboard` | 俱乐部活动(战役)指定图的官方地区榜 + 玩家定位 |
+| `get_seasonal_zone_leaderboards` | 【批量】一次查赛季多张图/整赛季的地区榜（每图前 5） |
+| `get_server_stats` | 运行统计（调用次数/API 请求数/缓存命中率/运行时长） |
+| `health_check` | 健康自检（探测 Core/Live/OAuth API 可达性 + token 有效性） |
 
 **特色**：所有 UUID 自动还原为可读信息（赛季名 / 地图名 / 玩家名 / 地区名）；
 附带 `authorTime` / `goldTime` / `authorMedal` / `vsAuthor` / `beatAuthor`。
@@ -56,14 +59,30 @@ npm install
 
 ### 3) 设置环境变量（用户自行填写）
 
-1. 用编辑器打开项目根目录的 **`set-tm-env.ps1`**
-2. 把里面的占位符替换成**你自己的**凭证（获取方式见下一节）
-3. 右键该文件 → **使用 PowerShell 运行**
-4. **重启终端 / IDE**，使环境变量生效
+凭证获取方式见下方「获取凭证」。两种配置方式任选：
 
-可用以下命令自检：
+**方式一：系统环境变量（推荐，一劳永逸）**
+
 ```powershell
-$env:TM_SERVICE_LOGIN
+# 在 PowerShell 中设置 User 级环境变量（替换为你的真实值）
+[Environment]::SetEnvironmentVariable('TM_SERVICE_LOGIN',     '你的login',     'User')
+[Environment]::SetEnvironmentVariable('TM_SERVICE_PASSWORD',  '你的password',  'User')
+[Environment]::SetEnvironmentVariable('TM_USER_AGENT',        'TrackmaniaMCP / yourname / you@example.com', 'User')
+# 可选（玩家名解析）：
+[Environment]::SetEnvironmentVariable('TM_OAUTH_CLIENT_ID',     '你的Identifier', 'User')
+[Environment]::SetEnvironmentVariable('TM_OAUTH_CLIENT_SECRET', '你的Secret',     'User')
+```
+
+**方式二：.env 文件**
+
+1. 复制项目根目录的 **`.env.example`** 为 **`.env`**
+2. 编辑 `.env`，填入你的真实凭证（`.env` 已被 .gitignore 排除，不会入库）
+
+> ⚠️ 无论哪种方式，设置后都需**重启终端 / IDE**才能生效。
+
+自检：
+```powershell
+$env:TM_SERVICE_LOGIN   # 应输出你的 login
 ```
 
 ### 4) 配置你的 MCP 客户端
@@ -75,6 +94,20 @@ $env:TM_SERVICE_LOGIN
 ---
 
 ## 🔑 获取凭证
+
+
+### 环境变量总览（5 个）
+
+| 变量名 | 必填 | 来源 | 示例 |
+|--------|:---:|------|------|
+| `TM_SERVICE_LOGIN` | ✅ | [Service Account](https://www.trackmania.com/player/service-account) 创建后生成的 login | `svc_abc123...` |
+| `TM_SERVICE_PASSWORD` | ✅ | 同上，创建时生成的 password（**只显示一次**） | `xYz987...` |
+| `TM_USER_AGENT` | ✅ | 自定义，格式 `项目名 / 昵称 / 邮箱`（Nadeo 官方强制要求） | `TrackmaniaMCP / yourname / you@example.com` |
+| `TM_OAUTH_CLIENT_ID` | 可选 | [OAuth 应用](https://api.trackmania.com) 的 Identifier | `a1b2c3...` |
+| `TM_OAUTH_CLIENT_SECRET` | 可选 | 同上，OAuth 应用的 Secret | `d4e5f6...` |
+
+> 必填 3 个（Service Account 2 + User-Agent 1）；OAuth 2 个可选——不填则玩家名显示为 `null`，其余功能不受影响。
+> 配置方式见下方「设置环境变量」；各凭证的详细获取步骤见 A / B / C 三节。
 
 ### A. Service Account（必需）
 
@@ -103,7 +136,7 @@ TM_OAUTH_CLIENT_SECRET = <Secret>
 ```
 > 不填也能用，只是玩家名会显示为 `null`。
 
-### C. User-Agent（建议填写）
+### C. User-Agent（必填，Nadeo 官方强制要求）
 
 格式：`项目名 / 昵称 / 邮箱`，例如：
 ```
@@ -222,6 +255,9 @@ Continue 的 `%USERPROFILE%\.continue\config.yaml` 使用**列表格式**（与�
 查询上周（weekOffset=1）中国区的排行榜
 查询赛季 Summer 2026 第 24 张图中国区前 5
 查询俱乐部 Arien 的 Miniverse 活动第 1 张图的中国区榜单，并定位玩家 reules1
+一次查询 Summer 2026 整赛季 25 张图的中国区榜单
+检查一下服务健康状态
+看看各工具的调用统计
 ```
 
 ---
@@ -239,7 +275,7 @@ Continue 的 `%USERPROFILE%\.continue\config.yaml` 使用**列表格式**（与�
 |------|------|
 | 认证 | Service Account（Basic Auth → Token）；OAuth Client Credentials（仅解析名字） |
 | 限流 | 全局 **1.5 req/s**（遵守 Nadeo 的 ≤2 req/s 建议） |
-| 缓存 | `.cache/zones.json`（7 天）、`.cache/account-names.json` / `account-ids.json`（24h） |
+| 缓存 | %LOCALAPPDATA%/mcp-trackmania/：zones（7 天）、account-names/ids（30 天，依据 Ubisoft 改名冷却）、全球榜页缓存（10 分钟）、失败负缓存（5 分钟） |
 | 降级 | 未配 OAuth → 玩家名显示 `null`，其余功能不受影响 |
 
 ---
@@ -258,7 +294,7 @@ Continue 的 `%USERPROFILE%\.continue\config.yaml` 使用**列表格式**（与�
 
 | 现象 | 原因 / 解决 |
 |------|------------|
-| `缺少必需的环境变量` | 未配置或未重启终端/IDE；运行 `set-tm-env.ps1` 后**重启** |
+| `缺少必需的环境变量` | 未配置或未重启终端/IDE；按「设置环境变量」配置后**重启** |
 | `playerName` 全是 `null` | 未配置 `TM_OAUTH_CLIENT_ID/SECRET`（可选功能） |
 | `MCP error -32000 Connection closed` | 服务启动失败；用 `node dist/index.js` 手动跑一次看报错 |
 | 请求超时 | 网络需能访问 `prod.trackmania.core.nadeo.online` / `api.trackmania.com` |
