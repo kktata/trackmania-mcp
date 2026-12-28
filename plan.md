@@ -13,12 +13,12 @@
     - api/campaigns.ts (Weekly Shorts / Seasonal campaigns)
     - api/leaderboards.ts (Leaderboard queries with zone support)
     - api/zones.ts (Zone ID mapping)
-    - tools/index.ts (MCP Tool registration - 4 core + 2 discovery)
+    - tools/index.ts (MCP Tool registration - 12 Tools)
     - types/index.ts (TypeScript interfaces)
     - utils/rate-limiter.ts (1.5 requests/second limiter)
     - utils/zone-helper.ts (Zone name to ID lookup)
 
-## Core Features (4 Tools)
+## Core Features (4 核心 Tool，另有发现/批量/诊断共 12 个)
 1. get_weekly_shorts_zone_leaderboard - Weekly Shorts 指定图 + 指定地区排行榜 (前5)
 2. get_weekly_shorts_player_record - Weekly Shorts 指定图 + 指定玩家成绩 (全球+可选地区)
 3. get_seasonal_zone_leaderboard - 赛季图 指定赛季+图+地区排行榜 (前5)
@@ -48,7 +48,7 @@
 
 ## Post-Development Migration
 开发完成后执行 **方案 A：把项目移动/迁移到 C 盘（推荐，统一管理）**
-目标路径: C:\Users\break\Projects\mcp-trackmania\
+目标路径: C:\Users\<你的用户名>\Projects\mcp-trackmania\
 
 
 ---
@@ -158,7 +158,8 @@ ApiClient (单例, 3 个 Axios 实例)
 ## 回归测试（已实现）
 
 - 脚本：regression.ts（npx tsx regression.ts）
-- 覆盖 7 个场景，36 项断言，当前 36 passed / 0 failed（每个测试独立 try/catch，单点失败不中断整体）
+- 覆盖 8 个场景（含 T0 fixtures discovery），39 项断言，当前 39 passed / 0 failed（每个测试独立 try/catch，单点失败不中断整体）
+- 动态发现模式：T0 自动从实时榜单发现测试玩家与最新赛季，无需手工维护常量；网络不可达时 T0 报 FATAL 并退出（区分网络问题与代码问题）
 - 详见 TESTING.md 的「自动化回归测试」与「ID 还原能力速查」章节
 
 ## 已实现能力（C / C+ / OAuth）
@@ -177,7 +178,7 @@ ApiClient (单例, 3 个 Axios 实例)
 - get_weekly_shorts_player_record / get_seasonal_player_record 支持 accountId 或 playerName 二选一
 - 新增 oauthAccountsApi.resolveIdByName(name)（OAuth display-names/account-ids）
 - 新增缓存 .cache/account-ids.json
-- regression.ts 覆盖 T1-T7（当前 36 passed / 0 failed）
+- regression.ts 覆盖 T0-T7（当前 39 passed / 0 failed）
 
 
 ---
@@ -226,3 +227,4 @@ ApiClient (单例, 3 个 Axios 实例)
 ## 版本记录
 - 2026-12-05 v1.0.1（tag mcp_trackmania_V1.0.1）：9 Tools + 时区输出 + zone 回退
 - 2026-12-17 第四批完成后：10 Tools（含批量榜单）
+- 2026-12-27 direction-5（12 Tools：+health_check +get_server_stats；regression 动态化 39 断言）

@@ -13,7 +13,7 @@
 ## 启动测试
 
 ```bash
-cd C:\Users\break\Projects\mcp-trackmania
+cd C:\Users\<你的用户名>\Projects\mcp-trackmania
 npm run dev
 ```
 - [ ] 控制台输出：`Trackmania MCP Server running on stdio`
@@ -78,6 +78,18 @@ get_seasonal_zone_leaderboards { seasonUid: "c61c3b42-f1ef-43a9-be77-ff0d8a8220a
 整赛季模式：省略 mapIndexes 即查全部 25 图（内部 5 图/批）。
 IMP-09：同会话重复查询同一玩家，第二次 pagesFetched 应显著下降（页缓存命中）。
 
+### 10. get_server_stats（诊断）
+```
+输入: {}
+预期: 返回服务器运行统计（启动时间、累计请求计数、缓存命中/未命中、限流等待等 stats 计数）
+```
+
+### 11. health_check（诊断）
+```
+输入: {}
+预期: 返回健康判定：凭证有效且核心服务可达时 healthy: true；异常时 healthy: false 并附原因
+```
+
 ## 边界情况测试
 
 - [ ] mapIndex 越界（如 5、-1）→ 应返回错误信息
@@ -101,8 +113,8 @@ IMP-09：同会话重复查询同一玩家，第二次 pagesFetched 应显著下
 
 ## 验收标准
 
-- [ ] 9 个 Tool 全部在 Continue 中可见且可调用
-- [ ] 9 个 Tool 均能返回有效数据（success: true）
+- [ ] 12 个 Tool 全部在 Continue 中可见且可调用
+- [ ] 12 个 Tool 均能返回有效数据（success: true）
 - [ ] 错误输入返回友好错误信息（success: false, error: "..."）
 - [ ] 限流生效，无 429 报错
 - [ ] Token 自动刷新，长时间运行无需重启
@@ -121,11 +133,12 @@ IMP-09：同会话重复查询同一玩家，第二次 pagesFetched 应显著下
 
 ## 自动化回归测试（regression.ts）
 
-已提供可复用脚本 regression.ts，覆盖 7 个场景，共 36 项断言。
+已提供可复用脚本 regression.ts，覆盖 8 个场景（含 T0 fixtures discovery），共 39 项断言。
 
 ### 运行
 ```powershell
-cd C:\Users\break\Projects\mcp-trackmania
+cd C:\Users\<你的用户名>\Projects\mcp-trackmania
+. .\load-env.ps1
 npx tsx regression.ts
 ```
 
@@ -135,6 +148,7 @@ npx tsx regression.ts
 ### 覆盖范围
 | 测试 | 断言项 |
 |------|--------|
+| T0 fixtures discovery | season / season player / weekly player discovered（3 断言：自动发现最新赛季、赛季榜测试玩家、Weekly Shorts 测试玩家） |
 | T1 get_weekly_shorts_zone_leaderboard | success / seasonName / mapName / resolvedZoneName / records / playerName |
 | T2 get_weekly_shorts_player_record | success / playerName / globalRank / zoneRank |
 | T3 get_seasonal_zone_leaderboard | success / seasonName / mapName / authorTime / goldTime / mapType / playerName / vsAuthor |
@@ -148,8 +162,7 @@ npx tsx regression.ts
 - 存在失败时退出码为 1（可用于自动化流水线）
 
 ### 注意
-- 脚本内固定引用 Summer 2026（seasonUid c61c3b42-...）与示例玩家 accountId
-- 当赛季轮换或玩家数据变化时，需更新 regression.ts 顶部的常量（SEASON / SEASON_MAP / PLAYER / WS_PLAYER）
+- 动态发现模式：T0 自动从实时榜单发现测试玩家与最新赛季，无需手工维护常量；网络不可达时 T0 报 FATAL 并退出（区分网络问题与代码问题）
 
 ---
 
@@ -193,7 +206,7 @@ npx tsx regression.ts
 
 本地验证命令（手动设 5 个变量）：
 ```powershell
-cd C:\Users\break\Projects\mcp-trackmania
+cd C:\Users\<你的用户名>\Projects\mcp-trackmania
 npx tsx regression.ts
 ```
 若本地通过但 Continue 中为 null，则 100% 是 Continue 未传 OAuth 变量。
