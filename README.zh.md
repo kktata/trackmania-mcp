@@ -1,4 +1,4 @@
-[English](README.en.md) | [中文](README.zh.md) | [🏠 Home](README.md)
+﻿[English](README.en.md) | [中文](README.zh.md) | [🏠 Home](README.md)
 
 # trackmania-mcp
 
@@ -11,10 +11,14 @@
 
 | Tool | 说明 |
 |------|------|
-| `get_current_weekly_shorts` | 当前周 Weekly Shorts 信息（含 5 张图） |
-| `get_weekly_shorts_maps` | 指定周的 5 张图列表（支持往周） |
-| `get_weekly_shorts_zone_leaderboard` | 指定周 + 指定图 + 指定地区的排行榜（前 5） |
-| `get_weekly_shorts_player_record` | 指定周某玩家的成绩（全球排名 + 可选地区排名） |
+| `get_current_weekly_shorts` | 当前周 Weekly Shorts 信息（含 5 张图）（deprecated 别名） |
+| `get_weekly_shorts_maps` | 指定周的 5 张图列表（支持往周）（deprecated 别名） |
+| `get_weekly_shorts_zone_leaderboard` | 指定周 + 指定图 + 指定地区的排行榜（前 5）（deprecated 别名） |
+| `get_weekly_shorts_player_record` | 指定周某玩家的成绩（全球排名 + 可选地区排名）（deprecated 别名） |
+| `get_weekly_current` | 【统一】当前 Weekly Shorts/Grands 活动信息（series 切换） |
+| `get_weekly_maps` | 【统一】指定偏移的地图列表（grands 恒 1 图） |
+| `get_weekly_zone_leaderboard` | 【统一】Shorts/Grands 地区排行榜（前 5） |
+| `get_weekly_player_record` | 【统一】Shorts/Grands 玩家成绩（全球 + 可选地区排名） |
 | `get_seasonal_campaigns` | 赛季活动列表 |
 | `get_seasonal_campaign_maps` | 指定赛季的地图列表 |
 | `get_seasonal_zone_leaderboard` | 赛季图 + 指定地区排行榜（前 5） |
@@ -28,6 +32,16 @@
 附带 `authorTime` / `goldTime` / `authorMedal` / `vsAuthor` / `beatAuthor`。
 
 > 说明：往周成绩已解封（真实用时），当周成绩被 Nadeo 隐藏（返回 `-1`）。
+
+---
+
+### 统一 Weekly 工具（series 参数）
+
+4 个 `get_weekly_*` 工具通过 `series: "shorts" | "grands"`（默认 `"shorts"`）合并 **Weekly Shorts** 与 **Weekly Grands**。
+
+- **shorts**：每周 5 图；`mapIndex` 0-4 必填；`weekOffset` = 日历周偏移（0=本周）。
+- **grands**：每期仅 1 图；`mapIndex` 省略（或 0）；`weekOffset` = 全局序号偏移（0=最新一期，如 Week Grand 107 对应日历周 53）。输出附 `series`，grands 另附 `grandName` 与 `calendarWeek` 消除命名歧义。
+- 旧名 `get_weekly_shorts_*` / `get_current_weekly_shorts` 保留为 **deprecated 薄别名**（内部 `series="shorts"`），建议改用统一名。
 
 ---
 

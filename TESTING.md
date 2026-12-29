@@ -113,8 +113,8 @@ IMP-09：同会话重复查询同一玩家，第二次 pagesFetched 应显著下
 
 ## 验收标准
 
-- [ ] 12 个 Tool 全部在 Continue 中可见且可调用
-- [ ] 12 个 Tool 均能返回有效数据（success: true）
+- [ ] 16 个 Tool 全部在 Continue 中可见且可调用
+- [ ] 16 个 Tool 均能返回有效数据（success: true）
 - [ ] 错误输入返回友好错误信息（success: false, error: "..."）
 - [ ] 限流生效，无 429 报错
 - [ ] Token 自动刷新，长时间运行无需重启
@@ -133,7 +133,7 @@ IMP-09：同会话重复查询同一玩家，第二次 pagesFetched 应显著下
 
 ## 自动化回归测试（regression.ts）
 
-已提供可复用脚本 regression.ts，覆盖 8 个场景（含 T0 fixtures discovery），共 39 项断言。
+已提供可复用脚本 regression.ts，覆盖 11 个场景（含 T0 fixtures discovery），共 53 项断言。
 
 ### 运行
 ```powershell
@@ -156,6 +156,9 @@ npx tsx regression.ts
 | T5 get_seasonal_player_record (by playerName) | success / accountId resolved / playerName echoed / accountId returned |
 | T6 get_club_map_zone_leaderboard | success / campaignName / mapName / authorTime / authorMedal.time / zoneTop5 / player.* / 无 accountId 泄漏 |
 | T7 get_weekly_shorts_zone_leaderboard (weekOffset=1) | success / seasonName / mapName / records / 往周 score 已解封(非 -1) |
+| T8 get_weekly_zone_leaderboard (series=grands) | success / records / series=grands / grandName / calendarWeek / mapIndex=0 / playerName（7 断言，动态记录 grands top1） |
+| T9 unified shorts == legacy alias | 统一工具与旧别名输出一致：top1 accountId / score / seasonUid（4 断言） |
+| T10 get_weekly_player_record (series=grands) | success / globalRank / series=grands（3 断言，用 T8 动态发现的玩家） |
 
 ### 判定标准
 - 成功输出：==== RESULT: N passed, 0 failed ====
@@ -163,6 +166,7 @@ npx tsx regression.ts
 
 ### 注意
 - 动态发现模式：T0 自动从实时榜单发现测试玩家与最新赛季，无需手工维护常量；网络不可达时 T0 报 FATAL 并退出（区分网络问题与代码问题）
+- T2 的 maxRank 已提升至 2000：隐藏分周 China top1 全球排名可能很深（实测 1607），500 不足以覆盖
 
 ---
 

@@ -15,7 +15,7 @@ An [MCP](https://modelcontextprotocol.io) server that lets AI clients (Claude De
 
 ## Highlights / 特色
 
-- 🏁 12 tools: leaderboards, player records, batch queries, diagnostics / 12 个工具：排行榜、玩家成绩、批量查询、诊断
+- 🏁 16 tools: unified Weekly (Shorts/Grands), leaderboards, player records, batch queries, diagnostics / 16 个工具：统一 Weekly（Shorts/Grands）、排行榜、玩家成绩、批量查询、诊断
 - 🔤 UUID → readable names (season / map / player / zone) / UUID 还原为人话
 - 🌏 Zone support incl. Chinese provinces (中文省市 / English / pinyin)
 - 🕐 Timezone-aware output (default UTC+8) / 时区感知输出（默认 UTC+8）

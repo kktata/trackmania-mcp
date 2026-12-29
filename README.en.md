@@ -1,4 +1,4 @@
-[English](README.en.md) | [中文](README.zh.md) | [🏠 Home](README.md)
+﻿[English](README.en.md) | [中文](README.zh.md) | [🏠 Home](README.md)
 
 # trackmania-mcp
 
@@ -11,10 +11,14 @@
 
 | Tool | Description |
 |------|-------------|
-| `get_current_weekly_shorts` | Current Weekly Shorts info (5 maps) |
-| `get_weekly_shorts_maps` | Map list for a given week (past weeks supported) |
-| `get_weekly_shorts_zone_leaderboard` | Leaderboard for a week + map + zone (top 5) |
-| `get_weekly_shorts_player_record` | A player's record for a week (global rank + optional zone rank) |
+| `get_current_weekly_shorts` | Current Weekly Shorts info (5 maps) (deprecated alias) |
+| `get_weekly_shorts_maps` | Map list for a given week (past weeks supported) (deprecated alias) |
+| `get_weekly_shorts_zone_leaderboard` | Leaderboard for a week + map + zone (top 5) (deprecated alias) |
+| `get_weekly_shorts_player_record` | A player's record for a week (global rank + optional zone rank) (deprecated alias) |
+| `get_weekly_current` | Unified: current Weekly Shorts or Grands info (`series` switch) |
+| `get_weekly_maps` | Unified: map list for a given offset (grands has 1 map) |
+| `get_weekly_zone_leaderboard` | Unified: zone leaderboard (top 5) for Shorts/Grands |
+| `get_weekly_player_record` | Unified: player record for Shorts/Grands (global + optional zone rank) |
 | `get_seasonal_campaigns` | Seasonal campaign list |
 | `get_seasonal_campaign_maps` | Map list for a season |
 | `get_seasonal_zone_leaderboard` | Seasonal map + zone leaderboard (top 5) |
@@ -28,6 +32,16 @@
 includes `authorTime` / `goldTime` / `authorMedal` / `vsAuthor` / `beatAuthor`.
 
 > Note: past-week records are unlocked (real times); current-week records are hidden by Nadeo (return `-1`).
+
+---
+
+### Unified Weekly tools (series)
+
+The four `get_weekly_*` tools unify **Weekly Shorts** and **Weekly Grands** via `series: "shorts" | "grands"` (default `"shorts"`).
+
+- **Shorts**: 5 maps per week; `mapIndex` 0-4 required; `weekOffset` = calendar-week offset (0 = this week).
+- **Grands**: 1 map per campaign; omit `mapIndex` (or 0); `weekOffset` = global-sequence offset (0 = latest, e.g. "Week Grand 107" whose calendar week is 53). Output adds `series`, and for grands `grandName` + `calendarWeek`.
+- Legacy `get_weekly_shorts_*` / `get_current_weekly_shorts` names remain as **deprecated thin aliases** (internal `series="shorts"`); prefer the unified names.
 
 ---
 
