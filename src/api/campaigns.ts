@@ -78,6 +78,15 @@ export class CampaignsApi {
     );
     return response.data.campaignList;
   }
+
+  // getWeeklyGrandsAt: 指定全局序号偏移(0=最新一期)，高效取 1 条
+  async getWeeklyGrandsAt(grandOffset = 0): Promise<Campaign | null> {
+    const response = await apiClient.live.get<CampaignsResponse>(
+      "/campaign/weekly-grands",
+      { params: { length: 1, offset: grandOffset } }
+    );
+    return response.data.campaignList[0] || null;
+  }
 }
 
 export const campaignsApi = new CampaignsApi();

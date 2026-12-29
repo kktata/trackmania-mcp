@@ -3,6 +3,7 @@
 import { getWeeklyShortsLeaderboard, getWeeklyShortsPlayerRecord } from "./src/tools/weekly-shorts.js";
 import { getSeasonalCampaigns, getSeasonalLeaderboard, getSeasonalPlayerRecord } from "./src/tools/seasonal-maps.js";
 import { getClubMapZoneLeaderboard } from "./src/tools/club-maps.js";
+import { getWeeklyZoneLeaderboard, getWeeklyPlayerRecord } from "./src/tools/weekly.js";
 
 let pass = 0;
 let fail = 0;
@@ -37,6 +38,7 @@ async function discoverFixtures(): Promise<Fixtures> {
 }
 
 let F: Fixtures;
+let grandsTop = "";
 try {
   console.log("== T0 fixtures discovery ==");
   F = await discoverFixtures();
@@ -59,7 +61,8 @@ await run("T1 get_weekly_shorts_zone_leaderboard", async () => {
 });
 
 await run("T2 get_weekly_shorts_player_record", async () => {
-  const r: any = await getWeeklyShortsPlayerRecord({ mapIndex: 0, accountId: F.wsPlayer, zone: "China", maxRank: 500 } as any);
+  // 隐藏分周 China top1 全球排名可能很深（实测 1607），maxRank 需足够覆盖
+  const r: any = await getWeeklyShortsPlayerRecord({ mapIndex: 0, accountId: F.wsPlayer, zone: "China", maxRank: 2000 } as any);
   check("success", r.success === true);
   check("playerName", !!r.data?.playerName, String(r.data?.playerName));
   check("globalRank", typeof r.data?.globalRank === "number", String(r.data?.globalRank));
@@ -112,6 +115,34 @@ await run("T7 get_weekly_shorts_zone_leaderboard (weekOffset=1)", async () => {
   check("records>=1", (r.data?.records?.length ?? 0) >= 1);
   const s0 = r.data?.records?.[0]?.score;
   check("past-week score unlocked (not -1)", s0 !== -1 && s0 !== undefined, "score=" + String(s0));
+});
+
+await run("T8 get_weekly_zone_leaderboard (series=grands)", async () => {
+  const r: any = await getWeeklyZoneLeaderboard({ series: "grands", zone: "China" } as any);
+  check("success", r.success === true);
+  check("records>=1", (r.data?.records?.length ?? 0) >= 1);
+  check("series=grands", r.data?.series === "grands", String(r.data?.series));
+  check("grandName", !!r.data?.grandName, String(r.data?.grandName));
+  check("calendarWeek", typeof r.data?.calendarWeek === "number", String(r.data?.calendarWeek));
+  check("mapIndex=0 (grands 单图)", r.data?.mapIndex === 0, String(r.data?.mapIndex));
+  check("playerName filled", !!r.data?.records?.[0]?.playerName, String(r.data?.records?.[0]?.playerName));
+  if (r.success && r.data?.records?.[0]?.accountId) grandsTop = r.data.records[0].accountId;
+});
+
+await run("T9 unified shorts == legacy alias", async () => {
+  const u: any = await getWeeklyZoneLeaderboard({ series: "shorts", mapIndex: 0, zone: "China" } as any);
+  const l: any = await getWeeklyShortsLeaderboard({ mapIndex: 0, zone: "China" } as any);
+  check("unified success", u.success === true);
+  check("top1 accountId equal", u.data?.records?.[0]?.accountId === l.data?.records?.[0]?.accountId, String(u.data?.records?.[0]?.accountId));
+  check("top1 score equal", u.data?.records?.[0]?.score === l.data?.records?.[0]?.score, String(u.data?.records?.[0]?.score));
+  check("seasonUid equal", u.data?.seasonUid === l.data?.seasonUid, String(u.data?.seasonUid));
+});
+
+await run("T10 get_weekly_player_record (series=grands)", async () => {
+  const r: any = await getWeeklyPlayerRecord({ series: "grands", accountId: grandsTop, zone: "China", maxRank: 500 } as any);
+  check("success", r.success === true);
+  check("globalRank", typeof r.data?.globalRank === "number", String(r.data?.globalRank));
+  check("series=grands", r.data?.series === "grands", String(r.data?.series));
 });
 
 console.log("\n==== RESULT: " + pass + " passed, " + fail + " failed ====");

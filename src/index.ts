@@ -13,6 +13,7 @@ import {
   getWeeklyShortsLeaderboard,
   getWeeklyShortsPlayerRecord,
 } from "./tools/weekly-shorts.js";
+import { getWeeklyCurrent, getWeeklyMaps, getWeeklyZoneLeaderboard, getWeeklyPlayerRecord } from "./tools/weekly.js";
 import {
   getSeasonalCampaigns,
   getSeasonalCampaignMaps,
@@ -28,13 +29,13 @@ import { recordToolCall } from "./utils/stats.js";
 const tools = [
   {
     name: "get_current_weekly_shorts",
-    description: "获取当前 Weekly Shorts 活动信息（含 5 张图列表）。无需参数；如需指定周，请用 get_weekly_shorts_maps。",
+    description: "[兼容别名，建议改用 get_weekly_current] 获取当前 Weekly Shorts 活动信息（含 5 张图列表）。无需参数；如需指定周，请用 get_weekly_shorts_maps。",
     inputSchema: { type: "object", description: "无需参数（返回当前周信息；timezoneOffset 控制时间展示时区，默认 UTC+8）", properties: { timezoneOffset: { type: "integer", minimum: -12, maximum: 14, default: 8, description: "时区偏移小时数（默认 8=UTC+8 北京时间）；影响 *Local 后缀字段的展示" } }, additionalProperties: false },
     handler: async (args: any) => getCurrentWeeklyShorts(args ?? {})
   },
   {
     name: "get_weekly_shorts_maps",
-    description: "获取指定周的 Weekly Shorts 地图列表",
+    description: "[兼容别名，建议改用 get_weekly_maps] 获取指定周的 Weekly Shorts 地图列表",
     inputSchema: {
       type: "object",
       properties: {
@@ -48,7 +49,7 @@ const tools = [
   },
   {
     name: "get_weekly_shorts_zone_leaderboard",
-    description: "获取指定周 Weekly Shorts 指定图在指定地区的排行榜（前 5，API 限制）",
+    description: "[兼容别名，建议改用 get_weekly_zone_leaderboard] 获取指定周 Weekly Shorts 指定图在指定地区的排行榜（前 5，API 限制）",
     inputSchema: {
       type: "object",
       properties: {
@@ -65,7 +66,7 @@ const tools = [
   },
   {
     name: "get_weekly_shorts_player_record",
-    description: "获取指定周 Weekly Shorts 指定图上指定玩家的成绩（全球排名 + 可选地区排名）",
+    description: "[兼容别名，建议改用 get_weekly_player_record] 获取指定周 Weekly Shorts 指定图上指定玩家的成绩（全球排名 + 可选地区排名）",
     inputSchema: {
       type: "object",
       properties: {
@@ -81,6 +82,71 @@ const tools = [
       additionalProperties: false
     },
     handler: async (args: any) => getWeeklyShortsPlayerRecord(args ?? {})
+  },
+  {
+    name: "get_weekly_current",
+    description: "【统一】获取当前 Weekly Shorts 或 Grands 活动信息（series 切换，默认 shorts）。grands 每期仅 1 图；weekOffset 在 grands 下按全局序号偏移（0=最新一期）",
+    inputSchema: {
+      type: "object",
+      properties: {
+        series: { type: "string", enum: ["shorts", "grands"], default: "shorts", description: "系列：shorts（每周5图）或 grands（每周1图），默认 shorts" },
+        weekOffset: { type: "integer", minimum: 0, maximum: 200, default: 0, description: "偏移：shorts=日历周偏移（0=本周）；grands=全局序号偏移（0=最新一期）" },
+        timezoneOffset: { type: "integer", minimum: -12, maximum: 14, default: 8, description: "时区偏移小时数（默认 8=UTC+8 北京时间）；影响 *Local 后缀字段的展示" }
+      },
+      additionalProperties: false
+    },
+    handler: async (args: any) => getWeeklyCurrent(args ?? {})
+  },
+  {
+    name: "get_weekly_maps",
+    description: "【统一】获取指定偏移的 Weekly Shorts/Grands 地图列表（series 切换；grands 恒 1 图）",
+    inputSchema: {
+      type: "object",
+      properties: {
+        series: { type: "string", enum: ["shorts", "grands"], default: "shorts", description: "系列：shorts 或 grands，默认 shorts" },
+        weekOffset: { type: "integer", minimum: 0, maximum: 200, default: 0, description: "偏移：shorts=日历周偏移；grands=全局序号偏移（0=最新一期）" },
+        timezoneOffset: { type: "integer", minimum: -12, maximum: 14, default: 8, description: "时区偏移小时数（默认 8=UTC+8 北京时间）；影响 *Local 后缀字段的展示" }
+      },
+      additionalProperties: false
+    },
+    handler: async (args: any) => getWeeklyMaps(args ?? {})
+  },
+  {
+    name: "get_weekly_zone_leaderboard",
+    description: "【统一】获取 Weekly Shorts/Grands 指定图在指定地区的排行榜（前 5，API 限制）。shorts 需 mapIndex(0-4)；grands 省略 mapIndex（恒 0）。grands 的 weekOffset 按全局序号",
+    inputSchema: {
+      type: "object",
+      properties: {
+        series: { type: "string", enum: ["shorts", "grands"], default: "shorts", description: "系列：shorts 或 grands，默认 shorts" },
+        weekOffset: { type: "integer", minimum: 0, maximum: 200, default: 0, description: "偏移：shorts=日历周偏移（0=本周）；grands=全局序号偏移（0=最新一期）" },
+        mapIndex: { type: "integer", minimum: 0, maximum: 4, description: "地图索引：shorts 必填（0-4）；grands 省略或 0" },
+        zone: { type: "string", description: "地区名（如 China、France）" },
+        length: { type: "integer", minimum: 1, maximum: 5, default: 5, description: "返回条数（地区榜固定 5，兼容保留）" },
+        timezoneOffset: { type: "integer", minimum: -12, maximum: 14, default: 8, description: "时区偏移小时数（默认 8=UTC+8 北京时间）；影响 *Local 后缀字段的展示" }
+      },
+      required: ["zone"],
+      additionalProperties: false
+    },
+    handler: async (args: any) => getWeeklyZoneLeaderboard(args ?? {})
+  },
+  {
+    name: "get_weekly_player_record",
+    description: "【统一】获取 Weekly Shorts/Grands 指定图上指定玩家的成绩（全球排名 + 可选地区排名）。shorts 需 mapIndex；grands 省略。accountId 与 playerName 二选一",
+    inputSchema: {
+      type: "object",
+      properties: {
+        series: { type: "string", enum: ["shorts", "grands"], default: "shorts", description: "系列：shorts 或 grands，默认 shorts" },
+        weekOffset: { type: "integer", minimum: 0, maximum: 200, default: 0, description: "偏移：shorts=日历周偏移；grands=全局序号偏移（0=最新一期）" },
+        mapIndex: { type: "integer", minimum: 0, maximum: 4, description: "地图索引：shorts 必填（0-4）；grands 省略或 0" },
+        accountId: { type: "string", description: "玩家 Account ID (UUID)，与 playerName 二选一" },
+        playerName: { type: "string", description: "玩家显示名，与 accountId 二选一" },
+        zone: { type: "string", description: "可选：查看该玩家在此地区的排名" },
+        maxRank: { type: "integer", minimum: 100, maximum: 10000, default: 100, description: "全球榜深查上限（100-10000，越大越慢）" },
+        timezoneOffset: { type: "integer", minimum: -12, maximum: 14, default: 8, description: "时区偏移小时数（默认 8=UTC+8 北京时间）；影响 *Local 后缀字段的展示" }
+      },
+      additionalProperties: false
+    },
+    handler: async (args: any) => getWeeklyPlayerRecord(args ?? {})
   },
   {
     name: "get_seasonal_campaigns",

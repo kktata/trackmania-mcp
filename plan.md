@@ -228,6 +228,16 @@ ApiClient (单例, 3 个 Axios 实例)
 - 2026-12-05 v1.0.1（tag mcp_trackmania_V1.0.1）：9 Tools + 时区输出 + zone 回退
 - 2026-12-17 第四批完成后：10 Tools（含批量榜单）
 - 2026-12-27 direction-5（12 Tools：+health_check +get_server_stats；regression 动态化 39 断言）
+- 2026-12-30 SPEC_UNIFIED_WEEKLY 方案A（16 Tools：+get_weekly_current/maps/zone_leaderboard/player_record，series 参数统一 Shorts/Grands；旧 4 名保留为 deprecated 薄别名；regression T8-T10，53 断言全绿）
+
+## 统一 Weekly（SPEC_UNIFIED_WEEKLY 方案A，已实现）
+
+- `src/tools/weekly.ts`：4 个统一 handler，`series: "shorts"|"grands"`（默认 shorts）分发；`getWeeklyCampaignAt` + `pickWeeklyMap` 吸收两系列差异
+- `campaignsApi.getWeeklyGrandsAt(grandOffset)`：length=1 高效取单期
+- grands：每期 1 图（mapIndex 省略或 0）；weekOffset=全局序号偏移（0=最新一期）；输出附 series/grandName/calendarWeek
+- `weekly-shorts.ts` 改为 thin wrapper（series="shorts"），旧 Tool 名不破坏；index.ts 旧 4 名 description 标 deprecated
+- 回归：T8 grands 中国区榜 / T9 统一与别名一致性 / T10 grands 玩家成绩；T2 maxRank 提至 2000（隐藏分周 China top1 全球排名实测 1607）
+- 实施方式：glm-subagent 契约绑定（禁 Bash）串行小任务 A1/A2a/A2b/B1/B2/C/D，主会话负责 build 与回归验证
 
 
 ## 已知技术债（迁自已完成的 SPEC.md）
