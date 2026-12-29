@@ -228,3 +228,8 @@ ApiClient (单例, 3 个 Axios 实例)
 - 2026-12-05 v1.0.1（tag mcp_trackmania_V1.0.1）：9 Tools + 时区输出 + zone 回退
 - 2026-12-17 第四批完成后：10 Tools（含批量榜单）
 - 2026-12-27 direction-5（12 Tools：+health_check +get_server_stats；regression 动态化 39 断言）
+
+
+## 已知技术债（迁自已完成的 SPEC.md）
+
+- **双份参数定义**：src/index.ts 的 inputSchema（JSON Schema，对外契约）与 src/tools/*.ts 的 zod schema（运行时校验）是两套独立定义。zod 的 describe() 不对外暴露。两边不一致时对外说明与实际校验会脱节。当前以 index.ts 为唯一对外契约。后续可选优化：统一为单一来源（如 zod-to-json-schema 自动生成，注意它是 MCP SDK 传递依赖须保留）。
