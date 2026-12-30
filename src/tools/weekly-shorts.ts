@@ -7,7 +7,9 @@ import { getWeeklyCurrent, getWeeklyMaps, getWeeklyZoneLeaderboard, getWeeklyPla
 
 // ============ Zod Schema 定义（保留旧导出，向后兼容） ============
 
-export const WeeklyShortsCurrentSchema = z.object({});
+export const WeeklyShortsCurrentSchema = z.object({
+  timezoneOffset: z.number().int().min(-12).max(14).default(8).describe("时区偏移小时数（默认 8=UTC+8）"),
+});
 
 export const WeeklyShortsMapsSchema = z.object({
   // 【B2】unify name with get_weekly_shorts_zone_leaderboard -> weekOffset
@@ -15,6 +17,7 @@ export const WeeklyShortsMapsSchema = z.object({
   weekOffset: z.number().int().min(0).max(200).default(0).describe("周偏移量（0=本周，1=上周，...）"),
   // legacy alias (deprecated)
   offset: z.number().int().min(0).max(200).optional().describe("[已废弃，请改用 weekOffset]"),
+  timezoneOffset: z.number().int().min(-12).max(14).default(8).describe("时区偏移小时数（默认 8=UTC+8）"),
 });
 
 export const WeeklyShortsLeaderboardSchema = z.object({
@@ -22,6 +25,7 @@ export const WeeklyShortsLeaderboardSchema = z.object({
   zone: z.string().describe("地区名称（如 China、France 等）"),
   length: z.number().int().min(1).max(5).default(5).describe("返回条数（地区榜固定 5，保留参数兼容）"),
   weekOffset: z.number().int().min(0).max(200).default(0).describe("周偏移（0=本周，1=上周…）"),
+  timezoneOffset: z.number().int().min(-12).max(14).default(8).describe("时区偏移小时数（默认 8=UTC+8）"),
 });
 
 export const WeeklyShortsPlayerRecordSchema = z.object({
@@ -32,6 +36,7 @@ export const WeeklyShortsPlayerRecordSchema = z.object({
   maxRank: z.number().int().min(100).max(10000).default(100)
     .describe("全球榜深查上限（默认 100，最大 10000；越大越慢）"),
   weekOffset: z.number().int().min(0).max(200).default(0).describe("周偏移（0=本周，1=上周…）"),
+  timezoneOffset: z.number().int().min(-12).max(14).default(8).describe("时区偏移小时数（默认 8=UTC+8）"),
 });
 
 // ============ Thin wrapper（转调统一实现，series="shorts"） ============

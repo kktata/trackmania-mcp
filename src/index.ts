@@ -45,7 +45,7 @@ const tools = [
       },
       additionalProperties: false
     },
-    handler: async (args: any) => getWeeklyShortsMaps({ weekOffset: args?.weekOffset ?? args?.offset ?? 0 })
+    handler: async (args: any) => getWeeklyShortsMaps(args ?? {})
   },
   {
     name: "get_weekly_shorts_zone_leaderboard",

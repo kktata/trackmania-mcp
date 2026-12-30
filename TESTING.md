@@ -149,9 +149,9 @@ npx tsx regression.ts
 | 测试 | 断言项 |
 |------|--------|
 | T0 fixtures discovery | season / season player / weekly player discovered（3 断言：自动发现最新赛季、赛季榜测试玩家、Weekly Shorts 测试玩家） |
-| T1 get_weekly_shorts_zone_leaderboard | success / seasonName / mapName / resolvedZoneName / records / playerName |
-| T2 get_weekly_shorts_player_record | success / playerName / globalRank / zoneRank |
-| T3 get_seasonal_zone_leaderboard | success / seasonName / mapName / authorTime / goldTime / mapType / playerName / vsAuthor |
+| T1 get_weekly_shorts_zone_leaderboard | success / seasonName / resolvedZoneName / records>=1 / playerName filled |
+| T2 get_weekly_shorts_player_record | success / playerName / globalRank / timestampLocal |
+| T3 get_seasonal_zone_leaderboard | success / seasonName / mapName / authorTime / playerName |
 | T4 get_seasonal_player_record (by accountId) | success / playerName / globalRank |
 | T5 get_seasonal_player_record (by playerName) | success / accountId resolved / playerName echoed / accountId returned |
 | T6 get_club_map_zone_leaderboard | success / campaignName / mapName / authorTime / authorMedal.time / zoneTop5 / player.* / 无 accountId 泄漏 |
