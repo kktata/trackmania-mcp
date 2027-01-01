@@ -13,11 +13,11 @@ import { zoneResolver } from "../utils/zone-resolver.js";
 export const ClubMapZoneLeaderboardSchema = z.object({
   club: z.string().describe("俱乐部名 或 数字 clubId"),
   campaign: z.string().describe("俱乐部活动(战役)名 或 数字 campaignId"),
-  mapIndex: z.number().int().min(0).describe("地图索引(从 0 开始)"),
+  mapIndex: z.number().int().min(0).describe("地图索引（从 0 开始）"),
   zone: z.string().optional().describe("地区名，默认 China"),
-  playerName: z.string().optional().describe("玩家显示名(与 accountId 二选一)"),
-  accountId: z.string().optional().describe("玩家 accountId(与 playerName 二选一)"),
-  maxRank: z.number().int().min(100).max(10000).default(100).describe("全球榜深查上限"),
+  playerName: z.string().optional().describe("玩家显示名（与 accountId 二选一）"),
+  accountId: z.string().optional().describe("玩家 accountId（与 playerName 二选一）"),
+  maxRank: z.number().int().min(100).max(10000).default(100).describe("全球榜深查上限（100-10000）"),
 });
 
 

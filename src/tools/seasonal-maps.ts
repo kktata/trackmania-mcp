@@ -15,29 +15,32 @@ import { formatTimes, formatTime, formatDelta } from "../utils/time-format.js";
 // ============ Zod Schema 定义 ============
 
 export const SeasonalCampaignsSchema = z.object({
-  length: z.number().int().min(1).max(50).default(10).describe("返回活动数量"),
-  offset: z.number().int().min(0).default(0).describe("偏移量"),
+  length: z.number().int().min(1).max(50).default(10).describe("返回活动数量（1-50）"),
+  timezoneOffset: z.number().int().min(-12).max(14).default(8).describe("时区偏移小时数（默认 8=UTC+8 北京时间）；影响 *Local 后缀字段的展示"),
+  offset: z.number().int().min(0).default(0).describe("分页偏移（跳过前 N 个赛季）"),
 });
 
 export const SeasonalCampaignMapsSchema = z.object({
-  seasonUid: z.string().uuid().describe("赛季 UID (从活动列表获取)"),
+  seasonUid: z.string().uuid().describe("赛季 UID（来自 get_seasonal_campaigns）"),
 });
 
 export const SeasonalLeaderboardSchema = z.object({
   seasonUid: z.string().uuid().describe("赛季 UID"),
-  mapIndex: z.number().int().min(0).describe("地图索引（从该赛季地图列表获取）"),
-  zone: z.string().describe("地区名称（如 China、France 等）"),
-  length: z.number().int().min(1).max(5).default(5).describe("返回条数（地区榜固定5，保留参数兼容）"),
+  mapIndex: z.number().int().min(0).describe("地图索引（0 起）"),
+  zone: z.string().describe("地区名（如 China）"),
+  length: z.number().int().min(1).max(5).default(5).describe("返回条数（地区榜固定 5，兼容保留）"),
+  timezoneOffset: z.number().int().min(-12).max(14).default(8).describe("时区偏移小时数（默认 8=UTC+8 北京时间）；影响 *Local 后缀字段的展示"),
 });
 
 export const SeasonalPlayerRecordSchema = z.object({
   seasonUid: z.string().uuid().describe("赛季 UID"),
-  mapIndex: z.number().int().min(0).describe("地图索引"),
+  mapIndex: z.number().int().min(0).describe("地图索引（0 起）"),
   accountId: z.string().uuid().optional().describe("玩家 Account ID (UUID)，与 playerName 二选一"),
   playerName: z.string().optional().describe("玩家显示名，与 accountId 二选一"),
-  zone: z.string().optional().describe("可选：想看该玩家在指定地区的排名"),
+  zone: z.string().optional().describe("可选：查看该玩家在此地区的排名"),
   maxRank: z.number().int().min(100).max(10000).default(100)
-    .describe("全球榜深查上限（默认 100，最大 10000；越大越慢）"),
+    .describe("全球榜深查上限（100-10000，越大越慢）"),
+  timezoneOffset: z.number().int().min(-12).max(14).default(8).describe("时区偏移小时数（默认 8=UTC+8 北京时间）；影响 *Local 后缀字段的展示"),
 });
 
 // ============ 辅助函数 ============
@@ -282,10 +285,10 @@ export async function getSeasonalPlayerRecord(args: z.infer<typeof SeasonalPlaye
 
 export const SeasonalZoneLeaderboardsSchema = z.object({
   seasonUid: z.string().uuid().describe("赛季 UID"),
-  mapIndexes: z.array(z.number().int().min(0)).optional().describe("地图索引数组（如 [0,1,2,3,4]）；缺省 = 整赛季全部地图"),
-  zone: z.string().describe("地区名称（如 China、湖北省）"),
+  mapIndexes: z.array(z.number().int().min(0)).optional().describe("地图索引数组（如 [0,1,2]）；缺省=整赛季全部地图"),
+  zone: z.string().describe("地区名（如 China、湖北省、Hubei；支持英文/拼音/中文简称）"),
   length: z.number().int().min(1).max(5).default(5).describe("每图返回条数（地区榜固定 5）"),
-  timezoneOffset: z.number().int().min(-12).max(14).default(8).describe("时区偏移（默认 8=UTC+8）"),
+  timezoneOffset: z.number().int().min(-12).max(14).default(8).describe("时区偏移小时数（默认 8=UTC+8 北京时间）；影响 *Local 后缀字段的展示"),
 });
 
 export async function getSeasonalZoneLeaderboards(args: z.infer<typeof SeasonalZoneLeaderboardsSchema>) {
