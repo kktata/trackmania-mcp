@@ -21,6 +21,12 @@ dist/
 # ---------- 运行时缓存（IMP-01 后已锚定 %LOCALAPPDATA%，此为历史残留）----------
 .cache/
 
+# ---------- 工具自动生成的缓存（本地运行 tsx / npm 时产生）----------
+# tsx（esbuild）转换缓存：路径由 TMPDIR 解析异常时落在项目根的 undefined/
+undefined/
+# npm 本地缓存与调试日志
+npm-cache/
+
 # ---------- 历史补丁备份（开发过程产物）----------
 .backup/
 
