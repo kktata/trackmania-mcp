@@ -1,9 +1,10 @@
-# trackmania-mcp git 纳管文件清单（41 个）
+# trackmania-mcp git 纳管文件清单（44 个）
 # 原则：源码 + 项目定义 + 模板 + 文档 + 开发脚本入库
 # 排除（由 .gitignore / .git\info\exclude 挡住）：
 #   node_modules/  dist/  .cache/  .backup/  set-tm-env.ps1(含真实凭证)
 
-# ---------- 源码（24）----------
+# ---------- 源码（25）----------
+src/http-bridge.ts
 src/api/campaigns.ts
 src/api/client.ts
 src/api/clubs.ts
@@ -38,7 +39,8 @@ tsconfig.json
 .env.example
 continue-config.yaml.example
 
-# ---------- 文档（6）----------
+# ---------- 文档（8）----------
+SPEC_HTTP_BRIDGE.md
 README.md
 README.en.md
 README.zh.md
@@ -47,9 +49,10 @@ TESTING.md
 plan.md
 DEEP_SEARCH_DESIGN.md
 
-# ---------- 开发脚本（2）----------
+# ---------- 开发脚本（3）----------
 regression.ts
 load-env.ps1
+start-http-bridge.ps1
 
 # ---------- git 自身与提交工具（3）----------
 .gitignore

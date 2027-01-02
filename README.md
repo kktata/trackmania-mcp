@@ -20,12 +20,14 @@ An [MCP](https://modelcontextprotocol.io) server that lets AI clients (Claude De
 - 🌏 Zone support incl. Chinese provinces (中文省市 / English / pinyin)
 - 🕐 Timezone-aware output (default UTC+8) / 时区感知输出（默认 UTC+8）
 - 🔒 Official Nadeo API only, credentials stay local / 仅官方 API，凭证本地存储
+- 🌉 Optional HTTP bridge for HTTP-only agent platforms, with idle auto-recycle & auto-wake / 可选 HTTP 桥接：供仅支持 HTTP 的 Agent 平台接入，闲置自动回收、请求自动唤醒
 
 ## Quick links / 快速链接
 
 | | English | 中文 |
 |---|---------|------|
 | Full documentation / 完整文档 | [README.en.md](README.en.md) | [README.zh.md](README.zh.md) |
+| HTTP bridge / HTTP 桥接 | [SPEC_HTTP_BRIDGE.md](SPEC_HTTP_BRIDGE.md) | [SPEC_HTTP_BRIDGE.md](SPEC_HTTP_BRIDGE.md) |
 | License / 许可证 | [CC0 1.0](LICENSE) | [CC0 1.0](LICENSE) |
 
 > Requires Windows 10/11 + Node.js >= 20 + a Trackmania Service Account.

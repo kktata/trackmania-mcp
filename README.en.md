@@ -194,6 +194,72 @@ Format: `project / handle / email`, e.g. `TrackmaniaMCP / yourname / you@example
 
 ---
 
+## HTTP Bridge (optional)
+
+Agent platforms that only support HTTP transport — no stdio — whether local or remote, can connect through this bridge.
+**stdio remains the primary form** (`src/index.ts`): the 16-tool contract is unchanged; the bridge is just an outer shell.
+Local stdio clients (Claude Desktop / Cursor, etc.) don't need it — configure them via "Client Configuration" above.
+
+### Endpoint
+
+| Item | Value |
+|------|-------|
+| URL | `http://127.0.0.1:8767/mcp` |
+| Transport | stateless Streamable HTTP (per-request, no session state) |
+| Binding | Local loopback `127.0.0.1` only; non-loopback origins get `403` |
+
+> `GET /mcp` returns `405`, so clients automatically fall back to plain POST. The stdio child is lazy-loaded: it is not spawned at bridge startup — the first request spawns it.
+
+### Start / stop / status
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\start-http-bridge.ps1            # start (idle recycle by default)
+powershell -NoProfile -ExecutionPolicy Bypass -File .\start-http-bridge.ps1 -Check     # status
+powershell -NoProfile -ExecutionPolicy Bypass -File .\start-http-bridge.ps1 -Stop      # stop
+powershell -NoProfile -ExecutionPolicy Bypass -File .\start-http-bridge.ps1 -Restart   # restart
+powershell -NoProfile -ExecutionPolicy Bypass -File .\start-http-bridge.ps1 -ForQianwen # convenience preset for Qianwen Go: follows the host process and exits with it
+```
+
+### Idle auto-recycle (default behavior)
+
+- After **30 minutes** with no `/mcp` request **and no in-flight call**, the stdio child is recycled by default, freeing its memory, handles and upstream Nadeo connections;
+- **The HTTP shell stays online**: the port keeps listening and the bridge process does not exit; the next request lazily re-spawns the child, with tool results unaffected;
+- Zero errors on the platform side and no manual restart — seamless "sleep / auto wake-up" for HTTP-only platforms;
+- In-flight calls are never recycled; any new request resets the idle timer;
+- `-IdleTimeoutMin 0` disables idle recycle; `-IdleAction exit` exits the whole bridge instead (port closed; an external script must relaunch it).
+
+### Three lifecycle signals
+
+Signals compose freely by platform capability: with no flags, only signal ③ is active (the universal fallback for remote / Docker / cross-machine setups); local setups can add signal ①.
+
+| Signal | Trigger | Default action |
+|--------|---------|----------------|
+| ① Host process following | `-ParentPids` / `-ParentNames` / `-ForQianwen`; fires only after **3 consecutive** probes all miss the host | `exit` |
+| ② DELETE /mcp session termination | Platform implements standard DELETE; any new request within the **30 s** grace window cancels the recycle | `recycle` |
+| ③ Sliding idle timeout | **30 minutes** of no activity and no in-flight calls by default; the only signal that needs no platform cooperation | `recycle` |
+
+> Actions: `recycle` kills only the stdio child (HTTP shell stays on standby, woken by the next request); `exit` terminates the bridge together with the child.
+
+### Key parameters (start-http-bridge.ps1)
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `-Port` | `8767` | HTTP listen port |
+| `-IdleTimeoutMin` | `30` | Idle-recycle threshold (minutes); `0` disables |
+| `-IdleAction` | `recycle` | Idle action: `recycle` (child only) / `exit` (whole bridge) |
+| `-OnParentExit` | `exit` | Action when the followed host disappears |
+| `-ParentPids` / `-ParentNames` | empty | Host process PIDs / names to follow (comma-separated) |
+
+> `-ForQianwen` is a script-level convenience preset only: it probes the Qianwen Go main process and follows it, so the bridge exits when the host exits.
+
+> Ops endpoints (loopback only): `GET /__bridge/status` for runtime status; `POST /__bridge/shutdown` for a graceful stop.
+
+Credentials still flow through environment variables only — never written to disk or logs; on Windows, missing entries fall back to the registry (`HKCU\Environment`) and the first 3 missing ones only warn at startup.
+
+Full design and the complete parameter table: [SPEC_HTTP_BRIDGE.md](SPEC_HTTP_BRIDGE.md).
+
+---
+
 ## Usage examples (natural language)
 
 ```

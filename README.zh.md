@@ -194,6 +194,72 @@ $env:TM_SERVICE_LOGIN   # 应输出你的 login
 
 ---
 
+## HTTP 桥接（可选）
+
+只支持 HTTP 传输、不支持 stdio 的 Agent 平台（本机或远程均可）可通过桥接接入本服务；
+**stdio 仍是主形态**（`src/index.ts`），16 个工具契约零变化，桥接只是外挂壳。
+本机 stdio 客户端（Claude Desktop / Cursor 等）无需桥接，仍按上方「客户端配置」接入。
+
+### 端点
+
+| 项 | 值 |
+|----|----|
+| URL | `http://127.0.0.1:8767/mcp` |
+| 传输 | stateless Streamable HTTP（每请求独立，无会话保持） |
+| 监听 | 仅本机回环 `127.0.0.1`，非回环来源一律 `403` |
+
+> `GET /mcp` 返回 `405`，客户端自动降级为纯 POST；stdio 子进程懒加载——桥接启动时不拉起子进程，首个请求才拉起。
+
+### 启动 / 停止 / 状态
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\start-http-bridge.ps1            # 启动（默认闲置回收）
+powershell -NoProfile -ExecutionPolicy Bypass -File .\start-http-bridge.ps1 -Check     # 状态
+powershell -NoProfile -ExecutionPolicy Bypass -File .\start-http-bridge.ps1 -Stop      # 停止
+powershell -NoProfile -ExecutionPolicy Bypass -File .\start-http-bridge.ps1 -Restart   # 重启
+powershell -NoProfile -ExecutionPolicy Bypass -File .\start-http-bridge.ps1 -ForQianwen # 千问Go 便利预设：跟随宿主进程，宿主退出桥接自动退出
+```
+
+### 闲置自动回收（默认行为）
+
+- 默认 **30 分钟**无任何 `/mcp` 请求**且无在途调用**时，自动回收 stdio 子进程，释放其内存、句柄与到上游 Nadeo 服务的连接；
+- **HTTP 壳保持在线**：端口继续监听，桥接进程不退出；下次任意请求自动唤醒（懒加载重新拉起）子进程，工具结果不受影响；
+- 平台侧**零报错**、无需人工重启——对只支持 HTTP 的平台表现为「无感休眠 / 自动唤醒」；
+- 在途调用期间绝不回收；任何新请求都会刷新闲置计时；
+- `-IdleTimeoutMin 0` 关闭闲置回收；`-IdleAction exit` 可改为整体退出（端口关闭，需外部脚本再次拉起）。
+
+### 三层生命周期信号
+
+三层信号按平台能力自由组合：不带任何参数时默认只启用信号③（跨机器 / Docker / 远程通用兜底）；本机平台可叠加信号①。
+
+| 信号 | 触发 | 默认动作 |
+|------|------|----------|
+| ① 宿主进程跟随 | `-ParentPids` / `-ParentNames` / `-ForQianwen`；连续 **3 次**探测宿主全部消失才触发 | `exit` |
+| ② DELETE /mcp 会话终止 | 平台实现标准 DELETE；**30s** 宽限期内任何新请求取消回收 | `recycle` |
+| ③ 滑动闲置超时 | 默认 **30 分钟**无活动且无在途调用；唯一不依赖平台配合的兜底 | `recycle` |
+
+> 动作说明：`recycle` 只回收 stdio 子进程，HTTP 壳在线待命、下次请求自动唤醒；`exit` 整个桥接连同子进程一起退出。
+
+### 关键参数（start-http-bridge.ps1）
+
+| 参数 | 默认 | 说明 |
+|------|------|------|
+| `-Port` | `8767` | HTTP 监听端口 |
+| `-IdleTimeoutMin` | `30` | 闲置回收阈值（分钟）；`0` 关闭 |
+| `-IdleAction` | `recycle` | 闲置动作：`recycle`（仅回收子进程）/ `exit`（整体退出） |
+| `-OnParentExit` | `exit` | 宿主消失时的动作 |
+| `-ParentPids` / `-ParentNames` | 空 | 跟随的宿主进程 PID / 进程名（逗号分隔） |
+
+> `-ForQianwen` 只是脚本层便利预设：探测千问Go 主进程并跟随，宿主退出桥接自动退出。
+
+> 运维端点（仅回环）：`GET /__bridge/status` 查看运行状态；`POST /__bridge/shutdown` 温和停止。
+
+凭证仍只经环境变量传递，不落盘、不进日志；Windows 下缺失项自动从注册表 `HKCU\Environment` 兜底读取（前 3 项缺失仅告警不拒启）。
+
+详细设计与参数总表见 [SPEC_HTTP_BRIDGE.md](SPEC_HTTP_BRIDGE.md)。
+
+---
+
 ## 使用示例（自然语言即可）
 
 ```
